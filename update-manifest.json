@@ -1,6 +1,6 @@
 {
-  "versionCode": 32,
-  "versionName": "3.0.2",
-  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.2/GREYFRAME-CRM-debug.apk",
-  "changelog": "Album Work date fix: sheet date dhaan app-la varum, re-import/sync-la pazhaya today dates correct aagum. Code.gs redeploy pannanum."
+  "versionCode": 33,
+  "versionName": "3.0.3",
+  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.3/GREYFRAME-CRM-debug.apk",
+  "changelog": "Private Profit section per client: expenses, total paid, profit + collected profit. Client SMS/WhatsApp/PDF-la varadhu. Code.gs redeploy pannanum."
 }
