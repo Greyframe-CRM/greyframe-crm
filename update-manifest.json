@@ -1,6 +1,6 @@
 {
-  "versionCode": 31,
-  "versionName": "3.0.1",
-  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.1/GREYFRAME-CRM-debug.apk",
-  "changelog": "Admin Panel: settings/packages/prices/event types computer-la admin.html-la edit pannalam, app/dashboard sync-la apply aagum. Android Settings/Control Panel show-only. Code.gs pudhusa redeploy pannanum (settings_get/set)."
+  "versionCode": 32,
+  "versionName": "3.0.2",
+  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.2/GREYFRAME-CRM-debug.apk",
+  "changelog": "Album Work date fix: sheet date dhaan app-la varum, re-import/sync-la pazhaya today dates correct aagum. Code.gs redeploy pannanum."
 }
