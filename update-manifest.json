@@ -1,6 +1,6 @@
 {
-  "versionCode": 26,
-  "versionName": "2.9.3",
-  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v2.9.3/GREYFRAME-CRM-debug.apk",
-  "changelog": "Login + client total-only + hidden links"
+  "versionCode": 27,
+  "versionName": "2.9.4",
+  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v2.9.4/GREYFRAME-CRM-debug.apk",
+  "changelog": "Update download fix + Login + client total-only + hidden links"
 }
