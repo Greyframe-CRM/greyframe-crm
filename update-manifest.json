@@ -1,6 +1,6 @@
 {
-  "versionCode": 35,
-  "versionName": "3.0.5",
-  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.5/GREYFRAME-CRM-debug.apk",
-  "changelog": "Sync fix: text/plain + fixed length POST, redirect/login HTML handling."
+  "versionCode": 36,
+  "versionName": "3.0.6",
+  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.6/GREYFRAME-CRM-debug.apk",
+  "changelog": "Sync fix: pull line-la '0' + Push error 'unknown' problem fix. Pudhu Sync Check (Preflight) button: Reach script, Token accept, Read sheet, Write test \u2014 enga fail aagudhu-nu exact-a kaattum, Copy error detail-um irukku. Update install panni More > Sync > Sync Check press pannunga. Code.gs pudhu version redeploy panna dhaan preflight server steps pass aagum."
 }
