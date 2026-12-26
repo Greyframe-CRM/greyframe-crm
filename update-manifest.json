@@ -1,6 +1,6 @@
 {
-  "versionCode": 38,
-  "versionName": "3.0.8",
-  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.8/GREYFRAME-CRM-debug.apk",
-  "changelog": "Album Work fix: month heading (December 2026) keezha andha month work, fake date illa \u2014 sheet-la month mattum dhaan. Album edit pannina list-la udane theriyum (filter hide pannaadhu). Add/Edit-la Month+Year mattum select pannunga. Update install panni Album open panni paarunga. Code.gs redeploy thevai illa."
+  "versionCode": 39,
+  "versionName": "3.0.9",
+  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.9/GREYFRAME-CRM-debug.apk",
+  "changelog": "Auto-sync fix + delta sync (maathina record mattum upload, fast) + GFID: name/date/group/solo edit pannina duplicate varaadhu, delete confirm panna sheet row-um delete aagum. IMPORTANT: Code.gs 3.0.8 oru vaati redeploy pannunga (TOKEN appadiye, URL maaraadhu), apram Sync Check-la 3.0.8 paathu Sync Now oru vaati press pannunga. Adhukku apram save pannina auto sync thaanave pogum."
 }
