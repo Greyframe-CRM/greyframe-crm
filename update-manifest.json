@@ -1,6 +1,6 @@
 {
-  "versionCode": 33,
-  "versionName": "3.0.3",
-  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.3/GREYFRAME-CRM-debug.apk",
-  "changelog": "Private Profit section per client: expenses, total paid, profit + collected profit. Client SMS/WhatsApp/PDF-la varadhu. Code.gs redeploy pannanum."
+  "versionCode": 34,
+  "versionName": "3.0.4",
+  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.4/GREYFRAME-CRM-debug.apk",
+  "changelog": "Green OWN rows Bookings-la mattum (Exposing copy auto-remove), sheet amount/Paid correction app-ku pull aagum, payment correct aagum. Code.gs redeploy pannanum."
 }
