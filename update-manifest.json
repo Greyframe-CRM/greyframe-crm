@@ -1,6 +1,6 @@
 {
-  "versionCode": 40,
-  "versionName": "3.0.10",
-  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.10/GREYFRAME-CRM-debug.apk",
-  "changelog": "v3.0.10 sync fix: sheet-la write aana dhaan Synced kaattum (poi Synced illa); category edit Reception -> Birthday sheet Category column-layum maarum; Pending/Synced loop fix; save sync fast. IMPORTANT: Code.gs 3.0.9 oru vaati redeploy pannanum (TOKEN appadiye, URL maaraadhu), Sync Check-la script 3.0.9 paarunga, apram Sync Now oru vaati press pannunga."
+  "versionCode": 41,
+  "versionName": "3.0.11",
+  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.11/GREYFRAME-CRM-debug.apk",
+  "changelog": "Startup crash fix: app open-la close aana safe mode recovery screen varum, data safe. Update install pannitu open pannunga; safe mode vandha Open app press pannunga, apram More Sync Now."
 }
