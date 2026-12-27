@@ -1,6 +1,6 @@
 {
-  "versionCode": 39,
-  "versionName": "3.0.9",
-  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.9/GREYFRAME-CRM-debug.apk",
-  "changelog": "Auto-sync fix + delta sync (maathina record mattum upload, fast) + GFID: name/date/group/solo edit pannina duplicate varaadhu, delete confirm panna sheet row-um delete aagum. IMPORTANT: Code.gs 3.0.8 oru vaati redeploy pannunga (TOKEN appadiye, URL maaraadhu), apram Sync Check-la 3.0.8 paathu Sync Now oru vaati press pannunga. Adhukku apram save pannina auto sync thaanave pogum."
+  "versionCode": 40,
+  "versionName": "3.0.10",
+  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.10/GREYFRAME-CRM-debug.apk",
+  "changelog": "v3.0.10 sync fix: sheet-la write aana dhaan Synced kaattum (poi Synced illa); category edit Reception -> Birthday sheet Category column-layum maarum; Pending/Synced loop fix; save sync fast. IMPORTANT: Code.gs 3.0.9 oru vaati redeploy pannanum (TOKEN appadiye, URL maaraadhu), Sync Check-la script 3.0.9 paarunga, apram Sync Now oru vaati press pannunga."
 }
