@@ -1418,6 +1418,8 @@ function icon(name){ var p={
   cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
   sync:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/>',
+  applogo:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M7 9h10M7 15h6"/><circle cx="17" cy="15" r="0.6" fill="currentColor"/>',
+  system:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
   gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
@@ -1446,7 +1448,7 @@ var NAV=[ ['dashboard','Dashboard','home'], ['bookings','Bookings','book'],
   ['reserve','Reserve Date','reserve'], ['exposing','Exposing','camera'],
   ['album','Album Work','album'], ['payments','Payments','wallet'],
   ['calendar','Calendar','cal'], ['reports','Reports','chart'],
-  ['gallery','Gallery','album'], ['settings','Control Panel','gear'] ];
+  ['gallery','Gallery','album'], ['settings','Control Panel','applogo'] ];
 var BOTTOM_NAV=[ ['dashboard','Home','home'], ['bookings','Bookings','book'],
   ['exposing','Exposing','camera'], ['album','Album','album'], ['more','More','more'] ];
 function pendingBadge(view){ var n=0;
@@ -1460,7 +1462,7 @@ function syncLabel(){ if (!connected()) return 'Not connected';
   if (state.syncState==='pending') return 'Pending sync';
   if (state.meta.lastSync) return 'Synced ✓ '+fmtDateShort(state.meta.lastSync)+', '+fmtTime(state.meta.lastSync);
   return 'Connected'; }
-var DASH_VERSION='3.1.8', DASH_VERSION_CODE=50, dashUpdate=null;
+var DASH_VERSION='3.1.9', DASH_VERSION_CODE=51, dashUpdate=null;
 /* Album year force-heal + version-gate clear lives in loadAll()
    (forceHealAlbumYears), AFTER meta is restored from localStorage.
    It must never run here at parse time: loadAll() would overwrite
@@ -1608,7 +1610,7 @@ function renderShell(){
     '" data-act="nav" data-view="'+n[0]+'">'+icon(n[2])+'<span>'+esc(n[1])+'</span></button>'; }).join('');
   $('#root').innerHTML=
     '<div class="app"><aside class="sidebar"><div class="brand">'+logoHtml(true)+'</div>'+nav+
-    '<button class="nav-item" data-act="open-admin">'+icon('gear')+'Admin Panel</button>'+
+    '<button class="nav-item" data-act="open-admin">'+icon('system')+'Admin Panel</button>'+
     '<div class="side-foot"><div class="version-line" title="Dashboard version"></div><div class="sync-line"><span class="sync-dot"></span>'+
     '<span class="sync-line-text"></span></div>'+
     '<button class="btn primary" data-act="sync-now" data-sync-btn>'+icon('sync')+'Sync Now</button>'+
@@ -2228,7 +2230,7 @@ function viewSettings(){
   }).join('');
   return head('Control Panel','Settings, packages, prices, event types — ellame inga mattum edit. '+
       'Vera screens-la show mattum dhaan.',
-      '<button class="btn primary" data-act="open-admin">'+icon('gear')+'Open Admin Panel</button>')+
+      '<button class="btn primary" data-act="open-admin">'+icon('system')+'Open Admin Panel</button>')+
     '<div class="grid cols2"><div class="grid" style="align-content:start">'+
     '<div class="card"><h3>Sync</h3>'+
     '<div class="sync-line" style="margin-bottom:14px"><span class="sync-dot"></span>'+
@@ -2333,13 +2335,13 @@ function renderConnect(){
 function viewMore(){ /* mobile More sheet */
   var items=[['reserve','Reserve Date','reserve'],['payments','Payments','wallet'],
     ['calendar','Calendar','cal'],['reports','Reports','chart'],
-    ['gallery','Gallery','album'],['settings','Control Panel','gear']];
+    ['gallery','Gallery','album'],['settings','Control Panel','applogo']];
   openModal('<div class="modal-head"><h2>More</h2>'+
     '<button class="icon-btn" data-act="close-modal" aria-label="Close">'+icon('x')+'</button></div>'+
     '<div class="grid" style="gap:8px">'+items.map(function(n){
       return '<button class="nav-item" data-act="nav" data-view="'+n[0]+'">'+icon(n[2])+esc(n[1])+'</button>';
     }).join('')+'</div>'+
-    '<button class="nav-item" data-act="open-admin">'+icon('gear')+'Admin Panel (computer)</button>'+
+    '<button class="nav-item" data-act="open-admin">'+icon('system')+'Admin Panel (computer)</button>'+
     '<div class="divider"></div><div class="sync-line"><span class="sync-dot"></span>'+
     '<span class="sync-line-text"></span></div>'+
     '<button class="btn primary" style="width:100%;margin-top:12px" data-act="sync-now" data-sync-btn>'+
