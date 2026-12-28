@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#050608" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="GREYFRAME Admin" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+<title>GREYFRAME.in — Admin Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --black:#050608; --charcoal:#12151b; --graphite:#1a1e26;
+  --mist:#f2f5f9; --silver:#e8eef6; --silver2:#aeb9c8; --muted:#b8c0cc;
+  --line:rgba(205,214,226,.16); --line2:rgba(205,214,226,.34);
+  --glass:linear-gradient(145deg,rgba(231,234,238,.13),rgba(201,206,214,.05) 55%,rgba(231,234,238,.09));
+  --glass-soft:linear-gradient(145deg,rgba(231,234,238,.08),rgba(201,206,214,.03));
+  --good:#8fd0a4; --bad:#e0a09b; --warn:#d8c9a3;
+  --radius:20px; --shadow:0 24px 60px rgba(0,0,0,.5);
+  --serif:"Montserrat","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font:"Montserrat","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--mist);font-family:var(--font);font-size:15px;line-height:1.55;
+  background:
+    radial-gradient(900px 520px at 12% -8%,rgba(201,206,214,.20),transparent 60%),
+    radial-gradient(820px 520px at 105% 8%,rgba(141,148,159,.16),transparent 58%),
+    radial-gradient(1000px 520px at 50% -18%,rgba(205,214,226,.16),transparent 62%),
+    linear-gradient(158deg,#181b22 0%,#0b0d11 46%,#020305 100%);
+  background-attachment:fixed}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--mist);text-underline-offset:3px}
+h1,h2,h3{margin:0;font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)} .small{font-size:.84rem}
+.logo{font-weight:800;letter-spacing:.22em;font-size:1.12rem;white-space:nowrap}
+.logo .dotin{color:var(--silver2);letter-spacing:.08em}
+.logo-sub{font-size:.6rem;letter-spacing:.42em;color:var(--silver);text-transform:uppercase;margin-top:4px}
+.eyebrow{font-size:.66rem;letter-spacing:.36em;text-transform:uppercase;color:var(--silver);font-weight:700;margin-bottom:10px}
+.eyebrow::before{content:"";display:inline-block;width:32px;height:1px;background:var(--silver2);vertical-align:middle;margin-right:12px}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 22px 110px}
+.topbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 20px;margin-bottom:26px;
+  background:var(--glass);border:1px solid var(--line2);border-radius:var(--radius);
+  backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.22)}
+.topbar .spacer{flex:1}
+.hero{padding:8px 4px 24px}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.06;font-weight:700;letter-spacing:-.01em}
+.hero h1 em{font-style:normal;color:var(--silver)}
+.hero .sub{color:var(--muted);margin-top:12px;max-width:680px}
+.card{background:var(--glass);border:1px solid var(--line2);border-radius:var(--radius);
+  backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.18);padding:24px;margin-bottom:20px}
+.card h2{font-size:1.05rem;letter-spacing:.14em;text-transform:uppercase}
+.card .card-sub{color:var(--muted);font-size:.88rem;margin:6px 0 18px}
+.grid{display:grid;gap:20px}
+.grid.cols2{grid-template-columns:1fr 1fr}
+@media (max-width:860px){.grid.cols2{grid-template-columns:1fr}}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.form-grid{grid-template-columns:1fr}}
+label.f{display:grid;gap:6px;font-size:.72rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--silver)}
+label.f.full{grid-column:1/-1}
+.hint{font-size:.78rem;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
+input[type="text"],input[type="url"],input[type="tel"],input[type="password"],input[type="number"]{
+  width:100%;min-height:2.75rem;padding:10px 13px;border-radius:12px;color:var(--mist);
+  background:rgba(14,16,19,.55);border:1px solid var(--line2);outline:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+input:focus{border-color:var(--silver);box-shadow:0 0 0 3px rgba(201,206,214,.22)}
+input::placeholder{color:#6f7681}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:2.75rem;
+  padding:10px 20px;border-radius:999px;border:1px solid var(--line2);text-decoration:none;
+  background:var(--glass-soft);color:var(--mist);font-weight:700;font-size:.82rem;
+  letter-spacing:.1em;text-transform:uppercase;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.btn:hover{border-color:var(--silver)}
+.btn.primary{background:linear-gradient(145deg,#f2f4f7,#c9ced6 60%,#aeb4bd);color:#14161a;border-color:#e7eaee}
+.btn.danger{color:var(--bad)}
+.btn.sm{min-height:2.35rem;padding:7px 14px;font-size:.74rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+table{width:100%;border-collapse:collapse}
+th{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--silver);
+  text-align:left;padding:8px 10px;border-bottom:1px solid var(--line2)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.name{font-weight:600;min-width:170px}
+td.price{width:190px}
+td.price .rupee{display:flex;align-items:center;gap:7px;color:var(--silver2);font-weight:700}
+.event-row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.event-row input{flex:1}
+.icon-btn{flex:none;width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid var(--line2);
+  background:rgba(14,16,19,.5);color:var(--bad);font-size:1.05rem;line-height:1}
+.icon-btn:hover{border-color:var(--bad)}
+.notice{border:1px solid var(--line2);border-radius:14px;padding:14px 16px;margin-bottom:20px;
+  background:rgba(14,16,19,.45);font-size:.9rem}
+.notice.warn{border-color:rgba(216,201,163,.55);color:var(--warn)}
+.notice.err{border-color:rgba(224,160,155,.55);color:var(--bad)}
+.notice.ok{border-color:rgba(143,208,164,.5);color:var(--good)}
+.status-line{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:.86rem}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--silver2);flex:none}
+.dot.ok{background:var(--good)} .dot.busy{background:var(--silver);animation:pulse 1s infinite}
+.dot.err{background:var(--bad)} .dot.dirty{background:var(--warn)}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.dot.busy{animation:none}}
+.savebar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:40;
+  width:min(1060px,calc(100% - 28px));display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+  padding:14px 18px;border-radius:20px;background:rgba(23,26,31,.78);
+  border:1px solid var(--line2);backdrop-filter:blur(20px) saturate(1.3);
+  -webkit-backdrop-filter:blur(20px) saturate(1.3);box-shadow:var(--shadow)}
+.savebar .spacer{flex:1}
+.login-wrap{max-width:520px;margin:6vh auto 0}
+.steps{margin:16px 0;padding-left:20px;color:var(--muted)}
+.steps li{margin:5px 0}
+.hidden{display:none!important}
+#toasts{position:fixed;top:18px;right:18px;z-index:60;display:grid;gap:10px;max-width:min(420px,calc(100% - 36px))}
+.toast{padding:13px 16px;border-radius:14px;background:rgba(23,26,31,.92);border:1px solid var(--line2);
+  box-shadow:var(--shadow);white-space:pre-line;font-size:.9rem}
+.toast.ok{border-color:rgba(143,208,164,.55)} .toast.err{border-color:rgba(224,160,155,.6)}
+h1,h2,h3{font-family:var(--serif);font-style:italic}
+
+/* ===== GREYFRAME V5 premium (approved preview) — Admin =====
+   Same dark graphite gradient, silver glow, crystal-glass, platinum pills,
+   Montserrat + Montserrat serif italic as dashboard/app. CSS only. */
+:root{
+  --mist:#f6f8fb; --silver:#e9eff7; --silver2:#cad4e2; --muted:#b0bac8;
+  --line:rgba(150,162,180,.22); --line2:rgba(190,202,218,.4);
+  --radius:30px; --shadow:0 24px 56px rgba(0,0,0,.5);
+  --v5-edge:rgba(148,160,178,.35); --v5-edge2:rgba(190,202,218,.51);
+  --v5-glass:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.045) 50%,transparent 63%),
+    linear-gradient(180deg,rgba(46,53,65,.59),rgba(14,17,23,.67));
+  --v5-featured:linear-gradient(115deg,transparent 36%,rgba(255,255,255,.06) 50%,transparent 64%),
+    linear-gradient(180deg,rgba(58,66,80,.69),rgba(20,24,32,.74));
+  --v5-shadow:0 24px 56px rgba(0,0,0,.5),inset 0 1px 0 rgba(222,232,244,.42);
+}
+html{background:#030406}
+body{background:
+  linear-gradient(115deg,transparent 30%,rgba(232,240,250,.04) 46%,transparent 60%),
+  linear-gradient(115deg,transparent 62%,rgba(232,240,250,.028) 74%,transparent 84%),
+  radial-gradient(1150px 560px at 60% -22%,rgba(205,218,236,.17),transparent 62%),
+  radial-gradient(760px 620px at -14% 38%,rgba(180,196,218,.07),transparent 62%),
+  linear-gradient(135deg,#1e222b 0%,#0d1015 48%,#030406 100%);
+  background-attachment:fixed;color:var(--mist)}
+.wrap{max-width:1160px;padding:30px 24px 120px}
+.topbar{border-radius:28px;background:var(--v5-glass);border:1px solid var(--v5-edge);
+  box-shadow:var(--v5-shadow);padding:18px 24px}
+.logo{letter-spacing:.16em}
+.logo-sub{color:#8b96a6;letter-spacing:.34em}
+.hero h1{font-family:var(--serif);font-style:italic;font-weight:500}
+.hero h1::after{content:"";display:block;width:52px;height:4px;border-radius:2px;
+  background:var(--silver);margin-top:18px}
+.hero .sub{color:var(--muted)}
+.card{background:var(--v5-glass);border:1px solid var(--v5-edge);border-radius:var(--radius);
+  box-shadow:var(--v5-shadow);padding:30px;margin-bottom:24px}
+.card h2{font-family:var(--serif);font-style:italic;text-transform:none;letter-spacing:.02em;font-size:1.45rem}
+.eyebrow{color:#8b96a6}
+label.f{color:var(--silver2)}
+input[type="text"],input[type="url"],input[type="tel"],input[type="password"],input[type="number"]{
+  background:rgba(14,18,24,.72);border:1px solid var(--v5-edge);border-radius:18px;color:var(--mist);
+  box-shadow:inset 0 1px 0 rgba(222,232,244,.16)}
+input:focus{border-color:var(--silver2);box-shadow:0 0 0 4px rgba(202,212,226,.16)}
+input::placeholder{color:#8b96a6}
+.btn{border-color:var(--v5-edge);background:rgba(20,25,33,.75);color:var(--mist);
+  letter-spacing:.08em;box-shadow:inset 0 1px 0 rgba(222,232,244,.3),0 10px 24px rgba(0,0,0,.38)}
+.btn:hover{border-color:var(--v5-edge2);background:rgba(34,41,53,.85)}
+.btn.primary{background:linear-gradient(180deg,#f2f5fa,#dbe3ef);color:#0a0c10;border-color:transparent;
+  box-shadow:0 14px 32px rgba(0,0,0,.45),inset 0 1px 0 #fff}
+.btn.primary:hover{background:linear-gradient(180deg,#fff,#e9eff7)}
+.icon-btn{border-color:var(--v5-edge);background:rgba(20,25,33,.8)}
+th{color:#8b96a6;border-bottom-color:rgba(150,162,180,.3)}
+td{border-bottom-color:rgba(150,162,180,.16)}
+.notice{background:rgba(16,20,27,.67);border:1px solid var(--v5-edge);border-radius:20px}
+.savebar{border-radius:28px;background:var(--v5-featured);border:1px solid var(--v5-edge2);
+  box-shadow:var(--v5-shadow)}
+.toast{background:rgba(20,25,33,.94);border:1px solid var(--v5-edge2);border-radius:20px}
+:focus-visible{outline:2px solid var(--silver2);outline-offset:2px}
+@media (max-width:640px){.card{padding:24px;border-radius:26px}.wrap{padding:20px 14px 130px}}
+
+  /* Old app base colour (Dec 25 screenshot) */
+  :root{--mist:#fff;--silver:#c7ccd4;--silver2:#9fb4c7;--muted:rgba(255,255,255,.62);
+    --line:rgba(255,255,255,.16);--line2:rgba(199,204,212,.28);
+    --v5-edge:rgba(255,255,255,.16);--v5-edge2:rgba(199,204,212,.28);
+    --v5-glass:rgba(255,255,255,.055);--v5-featured:rgba(255,255,255,.075);
+    --v5-shadow:none}
+  html{background:#0a0a0c}
+  body{background:linear-gradient(180deg,#0a0a0c 0%,#23262c 28%,#0a0a0c 55%,#33373f 82%,#0a0a0c 100%);
+    background-attachment:fixed;color:#fff}
+  .topbar,.card,.savebar,.notice,.toast{background:rgba(255,255,255,.055) !important;
+    border-color:rgba(255,255,255,.16) !important;box-shadow:none}
+  .btn,input{background:rgba(0,0,0,.45) !important;border-color:rgba(255,255,255,.16) !important;color:#fff}
+  .btn.primary{background:#e9ecf0 !important;color:#0a0a0c !important;border-color:transparent !important}
+</style>
+</head>
+<body>
+<div id="toasts" aria-live="polite"></div>
+<div class="wrap">
+  <div id="dash-update-banner" style="display:none;align-items:center;gap:12px;margin:0 0 18px;padding:14px 18px;border-radius:999px;border:1px solid rgba(190,202,218,.45);background:linear-gradient(180deg,rgba(74,84,100,.55),rgba(23,29,39,.8));font-family:Montserrat,system-ui,sans-serif"><span class="dub-text" style="flex:1;font-size:.9rem"></span><button class="btn sm primary" onclick="applyDashboardUpdate()">Refresh · Update</button></div>
+  <header class="topbar">
+    <div><div class="logo">GREYFRAME<span class="dotin">.in</span></div>
+    <div class="logo-sub">Admin Panel</div></div>
+    <span class="spacer"></span>
+    <a class="btn sm" href="index.html">Studio Dashboard</a>
+    <button class="btn sm hidden" id="logoutBtn" type="button">Logout</button>
+  </header>
+
+  <!-- Login -->
+  <section id="loginView" class="login-wrap hidden">
+    <div class="card">
+      <p class="eyebrow">Computer only</p>
+      <h1 style="font-size:2rem">Admin <span style="color:var(--silver)">Login</span></h1>
+      <p class="muted" style="margin-top:10px">Business details, package prices, event types —
+        ellame inga dhaan edit. Phone app-la show mattum dhaan varum.
+        Phone app-la use pandra <b>adhe Web App URL + token</b> podunga.</p>
+      <ol class="steps">
+        <li>Phone app → More → Sync open pannunga.</li>
+        <li>Anga irukkura Web App URL + token copy pannunga.</li>
+        <li>Keela paste panni Login press pannunga.</li>
+      </ol>
+      <div class="notice err hidden" id="loginError"></div>
+      <form id="loginForm">
+        <div class="form-grid">
+          <label class="f full">Login ID (Web App URL)
+            <input name="url" type="url" inputmode="url" required
+              placeholder="https://script.google.com/macros/s/…/exec" />
+            <span class="hint">Deploy → Web app URL, /exec-la mudiyum.</span></label>
+          <label class="f full">Password (Secret Token)
+            <input name="token" type="password" autocomplete="off" required
+              placeholder="Script-la set panna adhe token" />
+            <span class="hint">Quotes illaama, ulla word mattum. Yaarkittayum share pannadhinga.</span></label>
+        </div>
+        <button class="btn primary" type="submit" id="loginBtn"
+          style="width:100%;margin-top:18px">Login &amp; Load Settings</button>
+      </form>
+      <p class="small muted" style="text-align:center;margin-top:14px">
+        URL + token indha browser-laye (localStorage) save aagum.</p>
+    </div>
+  </section>
+
+  <!-- Admin -->
+  <main id="adminView" class="hidden">
+    <div class="hero">
+      <p class="eyebrow">Greyframe.in — Control</p>
+      <h1>Admin <em>Panel.</em></h1>
+      <p class="sub">Inga save panna settings Google Sheet <b>GF Settings</b> tab-layum
+        Drive backup-layum save aagum. Phone app + dashboard next sync-la
+        automatic-a apply aagum — app-la edit panna mudiyaadhu, show mattum.</p>
+      <div class="status-line" style="margin-top:16px">
+        <span class="dot" id="statusDot"></span><span id="statusText">Loading…</span>
+      </div>
+    </div>
+
+    <div class="notice warn hidden" id="redeployNotice"></div>
+
+    <form id="adminForm">
+      <section class="card">
+        <h2>Business Settings</h2>
+        <p class="card-sub">Client PDF / WhatsApp / quotation keezha varra details.</p>
+        <div class="form-grid">
+          <label class="f">Business Name
+            <input name="businessName" type="text" placeholder="GREYFRAME.in" /></label>
+          <label class="f">Phone
+            <input name="businessPhone" type="tel" placeholder="98765 43210" /></label>
+          <label class="f full">Address
+            <input name="businessAddress" type="text" placeholder="Tuticorin, Tamil Nadu" /></label>
+          <label class="f">Instagram Link
+            <input name="instagramLink" type="url" placeholder="https://instagram.com/…" /></label>
+          <label class="f">Website
+            <input name="studioLink" type="url" placeholder="https://…" /></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Package Prices — Departments</h2>
+        <p class="card-sub">Single Session / Double Session price. Client-ku per-item
+          amount pogadhu — quotation-la Total mattum.</p>
+        <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Department</th><th>Single Session</th><th>Double Session</th></tr></thead>
+          <tbody id="deptRows"></tbody>
+        </table>
+        </div>
+      </section>
+
+      <div class="grid cols2">
+        <section class="card">
+          <h2>Add-Ons</h2>
+          <p class="card-sub">LED, QR, Selfie, YouTube Live, Instant, Pre/Post — price inga.</p>
+          <div id="addOnRows"></div>
+          <button class="btn sm" type="button" id="addAddOnBtn" style="margin-top:8px">+ Add Add-On</button>
+        </section>
+
+        <section class="card">
+          <h2>Event Types</h2>
+          <p class="card-sub">Booking form dropdown-la varra list. Add / edit / delete pannalam.</p>
+          <div id="eventRows"></div>
+          <button class="btn sm" type="button" id="addEventBtn" style="margin-top:8px">+ Add Event Type</button>
+        </section>
+      </div>
+    </form>
+  </main>
+</div>
+
+<div class="savebar hidden" id="savebar">
+  <span class="status-line"><span class="dot" id="saveDot"></span><span id="saveText">Settings loaded</span></span>
+  <span class="spacer"></span>
+  <button class="btn sm" type="button" id="reloadBtn">Reload</button>
+  <button class="btn primary" type="button" id="saveBtn">Save Settings</button>
+</div>
+
+<script>
+'use strict';
+/* GREYFRAME Admin Panel — computer-only settings editor.
+   Same Apps Script Web App URL + token as phone app / dashboard.
+   Load: action=settings_get · Save: action=settings_set
+   (stored in GF Settings tab + merged into Drive backup by Code.gs). */
+var DEPT_NAMES = ['Candid Photographer', 'Cinematographer',
+  'Traditional Photographer', 'Traditional Videographer', 'Drone'];
+var DEFAULT_SETTINGS = {
+  businessName: 'GREYFRAME.in', businessPhone: '', businessAddress: '',
+  instagramLink: '', studioLink: '',
+  eventTypes: ['Wedding', 'Engagement', 'Reception', 'Muhurtham',
+    'Pre-wedding shoot', 'Post-wedding shoot', 'Birthday', 'Baby Shower',
+    'Maternity', 'Portrait', 'Corporate', 'Other'],
+  packageCatalog: {
+    departments: {
+      'Candid Photographer': { one: 15000, two: 22000 },
+      'Cinematographer': { one: 15000, two: 22000 },
+      'Traditional Photographer': { one: 15000, two: 22000 },
+      'Traditional Videographer': { one: 15000, two: 22000 },
+      'Drone': { one: 10000, two: 15000 }
+    },
+    addOns: [
+      { name: 'LED Wall 8x6', price: 8000 },
+      { name: 'QR Scan Face Recognition', price: 5000 },
+      { name: 'Selfie Booth', price: 0 },
+      { name: 'YouTube Live', price: 5000 },
+      { name: 'Instant Photo', price: 0 },
+      { name: 'Pre/Post Wedding Photo (per theme)', price: 12500 },
+      { name: 'Pre/Post Wedding Video (per theme)', price: 12500 }
+    ]
+  },
+  updatedAt: 0
+};
+
+var config = { url: '', token: '' };
+var current = null;      /* last loaded/saved settings (server copy) */
+var dirty = false, busy = false, saveBlocked = false;
+
+function $(sel) { return document.querySelector(sel); }
+function esc(v) {
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+function asObj(o) { return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; }
+function safeStr(v) { return (v === null || v === undefined) ? '' : String(v); }
+function safeMoney(v) {
+  var n = Number(String(v === null || v === undefined ? '' : v).replace(/[₹,\s]/g, ''));
+  return (isFinite(n) && n > 0) ? Math.min(n, 2500000) : 0;
+}
+function toast(msg, kind) {
+  var t = document.createElement('div');
+  t.className = 'toast' + (kind ? ' ' + kind : '');
+  t.textContent = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(function () {
+    t.style.opacity = '0'; t.style.transition = 'opacity .4s';
+    setTimeout(function () { t.remove(); }, 450);
+  }, kind === 'err' ? 7000 : 4500);
+}
+function fmtWhen(ms) {
+  if (!ms) return '';
+  var d = new Date(ms);
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) +
+    ', ' + d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+}
+function setStatus(text, kind) {
+  $('#statusText').textContent = text;
+  $('#statusDot').className = 'dot' + (kind ? ' ' + kind : '');
+  $('#saveText').textContent = text;
+  $('#saveDot').className = 'dot' + (kind ? ' ' + kind : '');
+}
+function markDirty() {
+  if (dirty) return;
+  dirty = true;
+  if (!busy) setStatus('Changes save aagala — Save Settings press pannunga', 'dirty');
+}
+
+/* ---------- config (localStorage; shared with dashboard) ---------- */
+function readConfig() {
+  try {
+    var a = JSON.parse(localStorage.getItem('gf_admin_config') || 'null');
+    if (a && a.url && a.token) return { url: safeStr(a.url).trim(), token: safeStr(a.token).trim() };
+  } catch (e) {}
+  try {
+    var d = JSON.parse(localStorage.getItem('gf_dash_config') || 'null');
+    if (d && d.url && d.token) return { url: safeStr(d.url).trim(), token: safeStr(d.token).trim() };
+  } catch (e) {}
+  return { url: '', token: '' };
+}
+function saveConfig() {
+  try {
+    localStorage.setItem('gf_admin_config', JSON.stringify(config));
+    /* Keep dashboard login in step on this browser. */
+    var dash = {};
+    try { dash = JSON.parse(localStorage.getItem('gf_dash_config') || '{}') || {}; } catch (e) {}
+    dash.url = config.url; dash.token = config.token;
+    localStorage.setItem('gf_dash_config', JSON.stringify(dash));
+  } catch (e) {}
+}
+function clearConfig() {
+  config = { url: '', token: '' };
+  try { localStorage.removeItem('gf_admin_config'); } catch (e) {}
+}
+
+/* ---------- Apps Script API (text/plain = no CORS preflight) ---------- */
+function api(action, extra) {
+  var body = { token: config.token, action: action };
+  if (extra) Object.keys(extra).forEach(function (k) { body[k] = extra[k]; });
+  return fetch(config.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body), redirect: 'follow'
+  }).then(function (r) {
+    return r.text().then(function (text) {
+      if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + text.slice(0, 160));
+      var clean = String(text || '').replace(/^﻿/, '').trim();
+      try { return JSON.parse(clean); } catch (e) {
+        var i = clean.indexOf('{'), j = clean.lastIndexOf('}');
+        if (i >= 0 && j > i) { try { return JSON.parse(clean.slice(i, j + 1)); } catch (e2) {} }
+        throw new Error('Google reply puriyala: ' + clean.slice(0, 160));
+      }
+    });
+  }).then(function (res) {
+    res = asObj(res);
+    if (res.ok === false) throw new Error(safeStr(res.message) || 'Request failed');
+    return res;
+  });
+}
+function isUnknownAction(err) {
+  return /unknown action/i.test(safeStr(err && err.message));
+}
+
+/* ---------- settings shape ---------- */
+function normalizeSettings(raw) {
+  var st = asObj(raw), out = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+  ['businessName', 'businessPhone', 'businessAddress', 'instagramLink']
+    .forEach(function (k) { if (st[k] !== undefined) out[k] = safeStr(st[k]); });
+  if (!out.businessName.trim()) out.businessName = 'GREYFRAME.in';
+  out.studioLink = safeStr(st.studioLink !== undefined ? st.studioLink : st.website);
+  if (Array.isArray(st.eventTypes)) {
+    var seen = {}, types = [];
+    st.eventTypes.forEach(function (t) {
+      var clean = safeStr(t).trim().replace(/\s+/g, ' '), key = clean.toLowerCase();
+      if (clean && !seen[key]) { seen[key] = true; types.push(clean); }
+    });
+    if (types.length) out.eventTypes = types;
+  }
+  var cat = asObj(st.packageCatalog), deps = asObj(cat.departments);
+  DEPT_NAMES.forEach(function (n) {
+    var v = asObj(deps[n]);
+    if (v.one !== undefined) out.packageCatalog.departments[n].one = safeMoney(v.one);
+    if (v.two !== undefined) out.packageCatalog.departments[n].two = safeMoney(v.two);
+  });
+  if (Array.isArray(cat.addOns) && cat.addOns.length) {
+    out.packageCatalog.addOns = cat.addOns.map(function (a) {
+      a = asObj(a);
+      return { name: safeStr(a.name).trim(), price: safeMoney(a.price) };
+    }).filter(function (a) { return a.name; });
+    if (!out.packageCatalog.addOns.length)
+      out.packageCatalog.addOns = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.packageCatalog.addOns));
+  }
+  out.updatedAt = Number(st.updatedAt) || 0;
+  /* Preserve keys this page does not edit, so Save never wipes them. */
+  ['ownerName', 'defaultShareTeam', 'themeMode', 'autoBackup'].forEach(function (k) {
+    if (st[k] !== undefined) out[k] = st[k];
+  });
+  return out;
+}
+
+function renderSettings(st) {
+  current = normalizeSettings(st);
+  var f = $('#adminForm');
+  f.businessName.value = current.businessName;
+  f.businessPhone.value = current.businessPhone;
+  f.businessAddress.value = current.businessAddress;
+  f.instagramLink.value = current.instagramLink;
+  f.studioLink.value = current.studioLink;
+  $('#deptRows').innerHTML = DEPT_NAMES.map(function (n) {
+    var d = current.packageCatalog.departments[n];
+    return '<tr><td class="name">' + esc(n) + '</td>' +
+      '<td class="price"><span class="rupee">₹<input type="number" min="0" step="any" ' +
+      'inputmode="decimal" data-dept-one="' + esc(n) + '" value="' + (d.one || '') +
+      '" placeholder="0" aria-label="' + esc(n) + ' single session price"></span></td>' +
+      '<td class="price"><span class="rupee">₹<input type="number" min="0" step="any" ' +
+      'inputmode="decimal" data-dept-two="' + esc(n) + '" value="' + (d.two || '') +
+      '" placeholder="0" aria-label="' + esc(n) + ' double session price"></span></td></tr>';
+  }).join('');
+  $('#addOnRows').innerHTML = current.packageCatalog.addOns.map(addOnRow).join('');
+  $('#eventRows').innerHTML = current.eventTypes.map(eventRow).join('');
+  dirty = false;
+}
+function addOnRow(a) {
+  return '<div class="event-row" data-addon-row>' +
+    '<input type="text" data-addon-name value="' + esc(a.name) + '" placeholder="Add-on name" aria-label="Add-on name">' +
+    '<span class="rupee" style="display:flex;align-items:center;gap:6px;color:var(--silver2);font-weight:700">₹' +
+    '<input type="number" min="0" step="any" inputmode="decimal" data-addon-price value="' +
+    (a.price || '') + '" placeholder="0" style="width:120px" aria-label="' + esc(a.name) + ' price"></span>' +
+    '<button class="icon-btn" type="button" data-del-row aria-label="Delete add-on">×</button></div>';
+}
+function eventRow(t) {
+  return '<div class="event-row" data-event-row>' +
+    '<input type="text" data-event-name value="' + esc(t) + '" placeholder="Event type" aria-label="Event type">' +
+    '<button class="icon-btn" type="button" data-del-row aria-label="Delete event type">×</button></div>';
+}
+
+function collectSettings() {
+  var f = $('#adminForm');
+  var st = normalizeSettings(current || {});
+  st.businessName = f.businessName.value.trim() || 'GREYFRAME.in';
+  st.businessPhone = f.businessPhone.value.trim();
+  st.businessAddress = f.businessAddress.value.trim();
+  st.instagramLink = f.instagramLink.value.trim();
+  st.studioLink = f.studioLink.value.trim();
+  DEPT_NAMES.forEach(function (n) {
+    var one = document.querySelector('[data-dept-one="' + n + '"]');
+    var two = document.querySelector('[data-dept-two="' + n + '"]');
+    st.packageCatalog.departments[n] = {
+      one: safeMoney(one && one.value), two: safeMoney(two && two.value)
+    };
+  });
+  var addOns = [], seenA = {};
+  document.querySelectorAll('[data-addon-row]').forEach(function (row) {
+    var name = row.querySelector('[data-addon-name]').value.trim();
+    var price = safeMoney(row.querySelector('[data-addon-price]').value);
+    var key = name.toLowerCase();
+    if (name && !seenA[key]) { seenA[key] = true; addOns.push({ name: name, price: price }); }
+  });
+  if (!addOns.length) throw new Error('Atleast oru add-on venum.');
+  st.packageCatalog.addOns = addOns;
+  var types = [], seen = {};
+  document.querySelectorAll('[data-event-row]').forEach(function (row) {
+    var name = row.querySelector('[data-event-name]').value.trim().replace(/\s+/g, ' ');
+    var key = name.toLowerCase();
+    if (name && !seen[key]) { seen[key] = true; types.push(name); }
+  });
+  if (!types.length) throw new Error('Atleast oru event type venum.');
+  st.eventTypes = types;
+  st.updatedAt = Date.now();
+  st.updatedBy = 'admin';
+  return st;
+}
+
+/* Best-effort: refresh this browser's dashboard cache so the dashboard
+   shows the new settings immediately, before its next sync. */
+function updateDashboardCache(st) {
+  try {
+    var data = JSON.parse(localStorage.getItem('gf_dash_data') || 'null');
+    if (!data || typeof data !== 'object') return;
+    data.settings = Object.assign({}, asObj(data.settings), st);
+    data.customEventTypes = st.eventTypes.slice();
+    localStorage.setItem('gf_dash_data', JSON.stringify(data));
+  } catch (e) {}
+}
+
+/* ---------- load / save ---------- */
+function showAdmin() {
+  $('#loginView').classList.add('hidden');
+  $('#adminView').classList.remove('hidden');
+  $('#savebar').classList.remove('hidden');
+  $('#logoutBtn').classList.remove('hidden');
+}
+function showLogin(errorMsg) {
+  $('#adminView').classList.add('hidden');
+  $('#savebar').classList.add('hidden');
+  $('#logoutBtn').classList.add('hidden');
+  $('#loginView').classList.remove('hidden');
+  var f = $('#loginForm');
+  f.url.value = config.url; f.token.value = config.token;
+  var box = $('#loginError');
+  if (errorMsg) { box.textContent = errorMsg; box.classList.remove('hidden'); }
+  else box.classList.add('hidden');
+}
+function loadSettings() {
+  if (busy) return Promise.resolve(false);
+  busy = true; setStatus('Google-la irundhu settings load aagudhu…', 'busy');
+  $('#saveBtn').disabled = true; $('#reloadBtn').disabled = true;
+  return api('settings_get').then(function (res) {
+    saveBlocked = false;
+    $('#redeployNotice').classList.add('hidden');
+    renderSettings(res.settings);
+    showAdmin();
+    var src = res.source === 'gf-settings' ? 'GF Settings tab'
+      : res.source === 'drive-backup' ? 'Drive backup'
+      : 'default prices (innum save aagala)';
+    setStatus('Settings loaded ✓ ' + src +
+      (current.updatedAt ? ' · Last saved ' + fmtWhen(current.updatedAt) : ''), 'ok');
+    if (res.source !== 'gf-settings' && res.message) toast(res.message);
+    return true;
+  }).catch(function (err) {
+    if (isUnknownAction(err)) {
+      /* Old Code.gs deployed: show backup settings read-only-ish and
+         tell exactly what to redeploy. Save stays blocked. */
+      return api('drive_restore').then(function (res) {
+        var data = asObj(res.data), st = asObj(data.settings);
+        if (!st.eventTypes && data.eventTypes) st.eventTypes = data.eventTypes;
+        if (!st.packageCatalog && data.packageCatalog) st.packageCatalog = data.packageCatalog;
+        renderSettings(st);
+        showAdmin();
+        saveBlocked = true;
+        var n = $('#redeployNotice');
+        n.innerHTML = '<b>Code.gs update redeploy pannanum.</b> Ippo irukkura script-la ' +
+          'Admin Panel settings action illa, adhanaala Save work aagaadhu. ' +
+          'Pudhu <b>Code.gs</b> paste panni (token adhe vechukungo), ' +
+          '<b>Deploy → Manage deployments → Edit → New version → Deploy</b> pannunga. ' +
+          'Apram indha page Reload pannunga. Ippo Drive backup settings dhaan kaatudhu.';
+        n.classList.remove('hidden');
+        setStatus('Code.gs redeploy pending — Save blocked', 'err');
+        return false;
+      }).catch(function () {
+        renderSettings({});
+        showAdmin();
+        saveBlocked = true;
+        var n = $('#redeployNotice');
+        n.innerHTML = '<b>Code.gs update redeploy pannanum.</b> Pudhu <b>Code.gs</b> paste panni ' +
+          '(token adhe vechukungo), <b>Deploy → Manage deployments → Edit → New version → Deploy</b> ' +
+          'pannunga. Apram indha page Reload pannunga.';
+        n.classList.remove('hidden');
+        setStatus('Code.gs redeploy pending — Save blocked', 'err');
+        return false;
+      });
+    }
+    showLogin('Login / load fail: ' + safeStr(err && err.message) +
+      '\nURL / token check pannunga.');
+    return false;
+  }).then(function (ok) {
+    busy = false;
+    $('#saveBtn').disabled = saveBlocked;
+    $('#reloadBtn').disabled = false;
+    return ok;
+  });
+}
+function saveSettings() {
+  if (busy || saveBlocked) return;
+  var st;
+  try { st = collectSettings(); }
+  catch (e) { toast(safeStr(e.message), 'err'); return; }
+  busy = true; setStatus('Google-ku save aagudhu…', 'busy');
+  $('#saveBtn').disabled = true;
+  api('settings_set', { settings: st }).then(function (res) {
+    renderSettings(res.settings || st);
+    updateDashboardCache(current);
+    if (res.applied === false) {
+      setStatus('Vera edathula pudhu settings irundhudhu — latest load panniten', 'dirty');
+      toast(res.message || 'Latest settings load aachu. Check panni marupadiyum save pannunga.', 'err');
+    } else {
+      setStatus('Saved ✓ ' + fmtWhen(current.updatedAt) +
+        ' · Phone app next sync-la apply aagum', 'ok');
+      toast(res.message || 'Settings saved ✓', 'ok');
+    }
+  }).catch(function (err) {
+    setStatus('Save fail — changes indha page-laye irukku', 'err');
+    toast('Save fail: ' + safeStr(err && err.message) +
+      (isUnknownAction(err)
+        ? '\nCode.gs redeploy pannanum: Deploy → Manage deployments → Edit → New version → Deploy.'
+        : '\nInternet / URL / token check panni marupadiyum Save pannunga.'), 'err');
+  }).then(function () {
+    busy = false;
+    $('#saveBtn').disabled = saveBlocked;
+  });
+}
+
+/* ---------- wiring ---------- */
+$('#loginForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var f = e.target;
+  var url = f.url.value.trim();
+  var token = f.token.value.trim().replace(/^['"]|['"]$/g, '');
+  if (!/^https:\/\//i.test(url)) { showLogin('Web App URL https://-la start aaganum.'); return; }
+  if (!token) { showLogin('Token podunga.'); return; }
+  config = { url: url, token: token };
+  saveConfig();
+  $('#loginBtn').disabled = true;
+  loadSettings().then(function () { $('#loginBtn').disabled = false; });
+});
+$('#logoutBtn').addEventListener('click', function () {
+  if (dirty && !confirm('Save aagada changes irukku. Logout pannava?')) return;
+  clearConfig(); current = null; dirty = false;
+  showLogin('');
+  toast('Logout aachu. Dashboard login indha browser-la appadiye irukkum.');
+});
+$('#saveBtn').addEventListener('click', saveSettings);
+$('#reloadBtn').addEventListener('click', function () {
+  if (dirty && !confirm('Save aagada changes pogum. Reload pannava?')) return;
+  loadSettings();
+});
+$('#adminForm').addEventListener('input', markDirty);
+document.addEventListener('click', function (e) {
+  var del = e.target.closest ? e.target.closest('[data-del-row]') : null;
+  if (del) {
+    var row = del.closest('[data-addon-row],[data-event-row]');
+    if (row) { row.remove(); markDirty(); }
+  }
+});
+$('#addEventBtn').addEventListener('click', function () {
+  $('#eventRows').insertAdjacentHTML('beforeend', eventRow(''));
+  markDirty();
+  var inputs = document.querySelectorAll('[data-event-name]');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+});
+$('#addAddOnBtn').addEventListener('click', function () {
+  $('#addOnRows').insertAdjacentHTML('beforeend', addOnRow({ name: '', price: 0 }));
+  markDirty();
+  var inputs = document.querySelectorAll('[data-addon-name]');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+});
+window.addEventListener('beforeunload', function (e) {
+  if (dirty) { e.preventDefault(); e.returnValue = ''; }
+});
+
+
+/* Fixed-hosting update banner (same manifest as dashboard) */
+var DASH_VERSION='3.1.3', DASH_VERSION_CODE=45, dashUpdate=null;
+function applyDashboardUpdate(){
+  var go=function(){ location.replace(location.pathname+
+    '?v='+(dashUpdate?dashUpdate.versionCode:Date.now())); };
+  try{
+    var jobs=[];
+    if (window.caches) jobs.push(caches.keys().then(function(ks){
+      return Promise.all(ks.map(function(k){ return caches.delete(k); })); }));
+    if (navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+        return Promise.all(rs.map(function(r){ return r.unregister(); })); }));
+    Promise.all(jobs).then(go,go);
+  }catch(e){ go(); } }
+function checkDashboardUpdate(){
+  var urls=['dashboard-manifest.json',
+    'https://raw.githubusercontent.com/Greyframe-CRM/greyframe-crm/main/docs/dashboard-manifest.json'];
+  var attempt=function(i){
+    if (i>=urls.length) return;
+    fetch(urls[i],{cache:'no-store'})
+      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(m){ if (m&&+m.versionCode>DASH_VERSION_CODE){
+        dashUpdate=m;
+        var b=document.getElementById('dash-update-banner');
+        if (b){ b.style.display='flex';
+          b.querySelector('.dub-text').textContent=
+            'Pudhu update irukku \u00b7 v'+m.versionName+
+            (m.changelog?' \u2014 '+m.changelog:''); } } })
+      .catch(function(){ attempt(i+1); }); };
+  try{ attempt(0); }catch(e){} }
+checkDashboardUpdate();
+setInterval(checkDashboardUpdate,300000);
+window.addEventListener('focus',checkDashboardUpdate);
+
+/* ---------- init ---------- */
+config = readConfig();
+if (config.url && config.token) loadSettings();
+else showLogin('');
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+</body>
+</html>
