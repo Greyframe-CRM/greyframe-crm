@@ -1429,7 +1429,7 @@ function syncLabel(){ if (!connected()) return 'Not connected';
   if (state.syncState==='pending') return 'Pending sync';
   if (state.meta.lastSync) return 'Synced ✓ '+fmtDateShort(state.meta.lastSync)+', '+fmtTime(state.meta.lastSync);
   return 'Connected'; }
-var DASH_VERSION='3.1.5', DASH_VERSION_CODE=47, dashUpdate=null;
+var DASH_VERSION='3.1.6', DASH_VERSION_CODE=48, dashUpdate=null;
 function versionLabel(){ return 'v'+DASH_VERSION+
   (dashUpdate?' \u00b7 Update v'+dashUpdate.versionName+' irukku':''); }
 /* Fixed hosting: dashboard lives at one GitHub Pages link. It checks
@@ -2847,9 +2847,14 @@ function buildSheetsPlan(allowOldWrite,forceOldWrite,deltaOnly){
     stableStringify(full.deletedBookingAt||{})+
     stableStringify(full.deletedExposingAt||{})+
     stableStringify(full.deletedAlbumAt||{}));
+  /* Old-tab write still pending (unverified ack) + write allowed:
+     NOT a noop — one empty final batch re-runs the server merged
+     write-back (1/1, never a 14-batch re-push). Old script (write
+     not allowed) stays noop + redeploy flag. */
   var noop=!fullSync&&!records.length&&
     extrasHash===state.meta.syncedExtrasHash&&
-    tombstoneHash===state.meta.syncedTombstoneHash;
+    tombstoneHash===state.meta.syncedTombstoneHash&&
+    !(state.meta.oldTabWritePending&&allowOldWrite);
   /* Server authority protection: delta records only, imported
      echo excluded (it is already the sheet's own value). */
   var importedIds=state._lastImportedIds||[];
@@ -2890,16 +2895,26 @@ function sheetsDelay(ms){ return new Promise(function(res){ setTimeout(res,ms); 
    failure, then split in half recursively down to a single record.
    Extras placement: first-extras with the first half, final-extras
    (tombstones/settings/writeOldTabs) only with the last half. */
-function sendSheetsBatch(batch,records,isFinal,attempt){
-  return api('sheets',batch.payload(records,isFinal)).catch(function(err){
+function sendSheetsBatch(batch,records,isFinal,attempt,ackSink){
+  return api('sheets',batch.payload(records,isFinal)).then(function(res){
+    /* Aggregate ack applied/kept from EVERY (sub)batch, including
+       halved halves: final-batch-only marking left batches 1..13
+       unmarked, so a full first push re-pushed 14 batches forever. */
+    if (ackSink){ var ack=asObj(res.ack);
+      (Array.isArray(ack.appliedIds)?ack.appliedIds:[]).forEach(function(id){
+        if (ackSink.applied.indexOf(id)<0) ackSink.applied.push(id); });
+      (Array.isArray(ack.keptIds)?ack.keptIds:[]).forEach(function(id){
+        if (ackSink.kept.indexOf(id)<0) ackSink.kept.push(id); }); }
+    return res;
+  }).catch(function(err){
     if (!sheetsTransientError(err)) throw err;
     if (attempt<SHEETS_MAX_ATTEMPTS)
       return sheetsDelay(sheetsRetryDelayMs[attempt-1]||3000)
-        .then(function(){ return sendSheetsBatch(batch,records,isFinal,attempt+1); });
+        .then(function(){ return sendSheetsBatch(batch,records,isFinal,attempt+1,ackSink); });
     if (records.length>1){
       var half=Math.ceil(records.length/2);
-      return sendSheetsBatch(batch,records.slice(0,half),false,1)
-        .then(function(){ return sendSheetsBatch(batch,records.slice(half),isFinal,1); });
+      return sendSheetsBatch(batch,records.slice(0,half),false,1,ackSink)
+        .then(function(){ return sendSheetsBatch(batch,records.slice(half),isFinal,1,ackSink); });
     }
     var e=new Error('Push batch '+(batch.index+1)+'/'+batch.total+
       ' fail aachu ('+records.length+' records, '+SHEETS_MAX_ATTEMPTS+
@@ -2928,11 +2943,12 @@ function pushSheetsChunked(onProgress,allowOldWrite,forceOldWrite,deltaOnly){
   if (plan.fullSync&&state.meta.oldWriteFullCatchUp){
     state.meta.oldWriteFullCatchUp=false; persist(); }
   var batches=plan.batches, finalRes=null;
-  var aggregatedKept=[], chain=Promise.resolve();
+  var ackSink={applied:[],kept:[]}, aggregatedKept=ackSink.kept,
+      chain=Promise.resolve();
   batches.forEach(function(batch){
     chain=chain.then(function(){
       if (onProgress) onProgress(batch.index+1,batch.total,batch.records.length);
-      return sendSheetsBatch(batch,batch.records,batch.isFinal,1)
+      return sendSheetsBatch(batch,batch.records,batch.isFinal,1,ackSink)
         .then(function(res){
           var ack=asObj(res.ack);
           if (Array.isArray(ack.keptIds))
@@ -2964,19 +2980,31 @@ function pushSheetsChunked(onProgress,allowOldWrite,forceOldWrite,deltaOnly){
             } else if (ev.redeployNeeded){
               /* Old script: GF mirror delta acks (hashes marked, so
                  ticks stop re-pushing), old-tab write stays pending
-                 until Code.gs redeploy + Sync Now full catch-up. */
-              if (ev.gfVerified)
-                markDeltaSynced(plan.sentHashes,plan.extrasHash,
-                  plan.tombstoneHash);
+                 until Code.gs redeploy + Sync Now full catch-up.
+                 gfVerified: mark every sent hash except kept ids. */
+              if (ev.gfVerified){
+                var gfMark={};
+                Object.keys(plan.sentHashes).forEach(function(k){
+                  if (aggregatedKept.indexOf(plan.sentKeyIds[k])<0)
+                    gfMark[k]=plan.sentHashes[k]; });
+                markDeltaSynced(gfMark,plan.extrasHash,
+                  plan.tombstoneHash); }
               state.meta.oldTabWritePending=true;
               state.meta.oldWriteFullCatchUp=true; persist();
             } else {
-              /* Unverified, new script: mark ONLY ack-applied ids;
-                 kept/skipped stay unmarked + pending for retry. */
-              var appliedIds=Array.isArray(ack.appliedIds)?ack.appliedIds:[];
+              /* Unverified, new script: mark ack-applied ids
+                 aggregated across ALL batches (not final only).
+                 gfVerified (GF mirror holds every sent record, no
+                 kept rows): mark all sent hashes except keptIds —
+                 the final merged old-tab write covers intermediate
+                 records too, and any retry is one empty final batch,
+                 never 14 batches again. Kept stay unmarked. */
+              var appliedIds=ackSink.applied;
               var applied={};
               Object.keys(plan.sentHashes).forEach(function(k){
-                if (appliedIds.indexOf(plan.sentKeyIds[k])>=0)
+                var id=plan.sentKeyIds[k];
+                if (aggregatedKept.indexOf(id)>=0) return;
+                if (ev.gfVerified||appliedIds.indexOf(id)>=0)
                   applied[k]=plan.sentHashes[k]; });
               if (Object.keys(applied).length)
                 markDeltaSynced(applied,null,null);
@@ -3500,6 +3528,9 @@ function isSeparatorOrHeader(cells){
   var first=(cells.filter(function(c){ return c.trim(); })[0]||'').trim().toLowerCase();
   if (MONTH_WORDS.indexOf(first)>=0) return true;
   if (/^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s+\d{4}$/.test(first)) return true;
+  /* Year-only band ("2026" black band between DEC and JAN): separator,
+     and the year anchor for albumBandDates below. */
+  if (/^20\d\d$/.test(first)&&cells.slice(1).every(function(c){ return !c.trim(); })) return true;
   var hasMonth=cells.some(function(c){ return MONTH_WORDS.indexOf(c.trim().toLowerCase())>=0; });
   var hasDate=cells.some(function(c){ return sheetParseDate(c)!==null; });
   if (hasMonth&&!hasDate) return true;
@@ -3580,6 +3611,62 @@ function bandDate(cellText,lastDate){
   else if(lastDate){var d=new Date(lastDate);year=d.getFullYear()+(mon<d.getMonth()+1?1:0);}
   else{var n=new Date();year=n.getFullYear()-(mon>n.getMonth()+1?1:0);}
   return makeLocalDate(year,mon,1); }
+/* Album year-band anchor pre-scan (Android SheetImport parity).
+   His Album sheet: OCT/NOV/DEC bands, then a black year band "2026",
+   then JAN/FEB... — DEC is Dec 2025, JAN is Jan 2026. The old import
+   ignored the year band and trusted the app-written date column G
+   (01.12.2026 / 01.01.2027), so every album month showed +1 year and
+   the explicit G date poisoned lastDate for the next band.
+   Pre-scan collects month-band + year-only-band events in order and
+   assigns each month band its year anchored on the year bands:
+   first month after a "2026" band = that year, months before the
+   anchor counted backward (DEC before the 2026 anchor = 2025, JAN
+   after it = Jan 2026, never 2027). Explicit "SEP 2025" bands anchor
+   too. No anchor at all -> {} and the caller keeps the old sequential
+   inference. Returns {rowIdx: monthFirstMs}. */
+function albumBandDates(rows){
+  var events=[]; /* {idx,month,year,anchorBefore} month events only */
+  var pendingAnchor=null, hasAnchor=false;
+  (rows||[]).forEach(function(cells,idx){
+    cells=(cells||[]).map(function(c){ return String(c==null?'':c); });
+    var first=(cells[0]||'').trim();
+    var restBlank=cells.slice(1).every(function(c){ return !c.trim(); });
+    if (/^20\d\d$/.test(first)&&restBlank){
+      pendingAnchor=+first; hasAnchor=true; return; }
+    var m=first.match(/^([A-Za-z]+)(?:\s+(\d{4}))?$/);
+    if (!m||!MONTHS[m[1].toLowerCase()]) return;
+    if (!restBlank&&!isSeparatorOrHeader(cells)) return;
+    events.push({idx:idx,month:MONTHS[m[1].toLowerCase()],
+      year:m[2]?+m[2]:null,anchorBefore:pendingAnchor});
+    if (m[2]) hasAnchor=true;
+    pendingAnchor=null;
+  });
+  if (!hasAnchor||!events.length) return {};
+  /* Seed: explicit month-year, and first month after a year band. */
+  events.forEach(function(e){
+    if (e.year===null&&e.anchorBefore!==null) e.year=e.anchorBefore; });
+  /* Propagate forward/backward across month wraps until stable;
+     seeded years never overwritten. */
+  for (var pass=0;pass<events.length+2;pass++){
+    var moved=false;
+    for (var i=0;i<events.length;i++){
+      var e=events[i]; if (e.year===null) continue;
+      var nx=events[i+1], pv=events[i-1];
+      if (nx&&nx.year===null){
+        nx.year=e.year+((nx.month<e.month||
+          (nx.month===e.month&&nx.anchorBefore!==null))?1:0);
+        moved=true; }
+      if (pv&&pv.year===null){
+        pv.year=e.year-((pv.month>e.month||
+          (pv.month===e.month&&e.anchorBefore!==null))?1:0);
+        moved=true; }
+    }
+    if (!moved) break;
+  }
+  var out={};
+  events.forEach(function(e){
+    if (e.year!==null) out[e.idx]=makeLocalDate(e.year,e.month,1); });
+  return out; }
 function importTabs(tabs){
   var result={exposingAdded:0,albumAdded:0,ownAdded:0,updated:0,migrated:0,skipped:0,duplicates:0,amountReview:0,tabNotes:[],importedIds:[]};
   /* Natural-key match: app-created records have no importHash, so
@@ -3609,16 +3696,20 @@ function importTabs(tabs){
        else classify locally by headers/content. */
     var kind=['album','own','exposing'].indexOf(tab.kind)>=0?tab.kind:
       classifyImportTab(name,rows);
-    var addedHere=0,lastDate=null,lastExplicit=false,albLay=albumLayout(rows),albumSheetOrder=[];
+    var addedHere=0,lastDate=null,lastExplicit=false,albLay=albumLayout(rows),albumSheetOrder=[],bandDates=albumBandDates(rows),albumBandCtx=null;
     function cell(cells,i){ return (cells[i]||'').trim(); }
     rows.forEach(function(cells,rowIdx){ try{
       if (cells.every(function(c){ return !c.trim(); })) return;
       /* Month band with year ("SEP 2025") dates following album rows
          to that month instead of import day. */
-      var bd=bandDate(cell(cells,0),lastDate);
+      /* Anchored band date (year-band pre-scan) wins; no anchor ->
+         old sequential bandDate inference. Either way the band —
+         never the app-written G date — dates following album rows. */
+      var bd=bandDates[rowIdx]!==undefined?bandDates[rowIdx]:
+        bandDate(cell(cells,0),lastDate);
       if (bd!==null&&(isSeparatorOrHeader(cells)||
           cells.slice(1).every(function(c){return !c.trim();}))){
-        lastDate=bd; lastExplicit=false; }
+        lastDate=bd; albumBandCtx=bd; lastExplicit=false; }
       if (isSeparatorOrHeader(cells)){ result.skipped++; return; }
       var gfid=gfids[rowIdx]||'';
       if (gfid&&(state.meta.deletedBookingIds.indexOf(gfid)>=0||
@@ -3640,9 +3731,15 @@ function importTabs(tabs){
         var total=sheetAmount(cell(cells,lay.total)), paid=sheetPaid(cell(cells,lay.paid))||false;
         var reviewA=sheetAmountNeedsReview(cell(cells,lay.total));
         var explicit=lay.date>=0?sheetParseDate(cell(cells,lay.date)):null;
-        var sheetDate=explicit?explicit.start:lastDate;
-        var sheetExplicit=!!explicit;
-        if(explicit){lastDate=explicit.start;lastExplicit=true;}
+        /* Under a month band the band month/year IS the album date:
+           column G is app-written (01.MM.YYYY, wrong year) and the
+           user never typed it, so ignore it completely. Explicit
+           album dates also never update lastDate (that poisoned the
+           next band into +1 year). No band context: explicit date
+           still dates the row (date-first/date-last album tabs). */
+        var sheetDate=albumBandCtx!==null?albumBandCtx:
+          (explicit?explicit.start:lastDate);
+        var sheetExplicit=albumBandCtx===null&&!!explicit;
         if (total<=0&&group===0&&solo===0&&!reviewA){ result.skipped++; return; }
         var h=simpleHash(['album',person,fn,group,solo,hashNum(total)]);
         var exA=(gfid&&state.data.albumEditing.filter(function(a){
@@ -3666,7 +3763,12 @@ function importTabs(tabs){
             if (exA.paid!==paid){ exA.paid=paid; chA=true; }
             if (dateFix){ exA.date=sheetDate; chA=true; }
             exA.importHash=h;
-          }
+          } else if (dateFix&&albumBandCtx!==null){
+            /* Band month/year self-heal even while a push is pending:
+               the +1-year records are exactly the pending ones, and
+               the band (not G, not the stale local copy) is truth.
+               Other fields stay pending-protected above. */
+            exA.date=sheetDate; chA=true; }
           albumSheetOrder.push(exA.id);
           if (chA){ exA.updatedAt=Date.now(); result.updated++; result.importedIds.push(exA.id); }
           else result.duplicates++;
