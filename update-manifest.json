@@ -1,6 +1,6 @@
 {
-  "versionCode": 41,
-  "versionName": "3.0.11",
-  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.0.11/GREYFRAME-CRM-debug.apk",
-  "changelog": "Startup crash fix: app open-la close aana safe mode recovery screen varum, data safe. Update install pannitu open pannunga; safe mode vandha Open app press pannunga, apram More Sync Now."
+  "versionCode": 42,
+  "versionName": "3.1.0",
+  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.1.0/GREYFRAME-CRM-debug.apk",
+  "changelog": "Pudhu dark UI: near-black graphite gradient, silver glow, crystal-glass cards, platinum highlights, round buttons, pill filters, Montserrat + serif headings. Sync logic change illa, data safe."
 }
