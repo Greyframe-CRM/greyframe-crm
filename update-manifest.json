@@ -1,6 +1,6 @@
 {
-  "versionCode": 47,
-  "versionName": "3.1.5",
-  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.1.5/GREYFRAME-CRM-debug.apk",
-  "changelog": "Album month/year fix: year band (2026) anchor, DEC=Dec 2025 JAN=Jan 2026, sheet order preserve, app-written G date ignore. Push 2/14 repeat fix: ack applied ella batch-layum aggregate, gfVerified-na kept thavira ella hash-um mark, retry 1 batch mattum."
+  "versionCode": 48,
+  "versionName": "3.1.6",
+  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.1.6/GREYFRAME-CRM-debug.apk",
+  "changelog": "Splash final: first style + typing tagline, darker glow, smooth. Album year: 2026 band keela ella month-um 2026, mela OCT/NOV/DEC 2025, one-time re-import heal."
 }
