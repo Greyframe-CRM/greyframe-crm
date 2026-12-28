@@ -1071,8 +1071,11 @@ function sanExposing(o){ o=asObj(o); var cat=safeStr(o.category,'Photo').trim();
     amount:safeMoney(o.amount), balanceAmount:safeMoney(o.balanceAmount),
     paid:safeBool(o.paid), notes:safeStr(o.notes), importHash:safeStr(o.importHash),
     updatedAt:safeUpdatedAt(o.updatedAt), deleted:safeBool(o.deleted) }; }
+function albumMonthMs(ms){ var d=new Date(safeDate(ms));
+  return new Date(d.getFullYear(),d.getMonth(),1,12).getTime(); }
 function sanAlbum(o){ o=asObj(o);
-  return { id:safeStr(o.id)||uid(), date:safeDate(o.date), person:safeStr(o.person),
+  /* Month-only: date always 1st of month, no day stored/shown. */
+  return { id:safeStr(o.id)||uid(), date:albumMonthMs(o.date), person:safeStr(o.person),
     functionName:safeStr(o.functionName),
     groupSheets:Math.max(0,Math.min(100000,safeInt(o.groupSheets))),
     soloSheets:Math.max(0,Math.min(100000,safeInt(o.soloSheets))),
@@ -1426,7 +1429,7 @@ function syncLabel(){ if (!connected()) return 'Not connected';
   if (state.syncState==='pending') return 'Pending sync';
   if (state.meta.lastSync) return 'Synced ✓ '+fmtDateShort(state.meta.lastSync)+', '+fmtTime(state.meta.lastSync);
   return 'Connected'; }
-var DASH_VERSION='3.1.4', DASH_VERSION_CODE=46, dashUpdate=null;
+var DASH_VERSION='3.1.5', DASH_VERSION_CODE=47, dashUpdate=null;
 function versionLabel(){ return 'v'+DASH_VERSION+
   (dashUpdate?' \u00b7 Update v'+dashUpdate.versionName+' irukku':''); }
 /* Fixed hosting: dashboard lives at one GitHub Pages link. It checks
@@ -1874,7 +1877,14 @@ function albumListHtml(){
   list.forEach(function(a){ var d=new Date(a.date);
     var k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
     if (!groups[k]){ groups[k]=[]; order.push(k); } groups[k].push(a); });
-  order.sort().reverse();
+  /* Month grouping app-parity: current month first, upcoming
+     ascending, previous descending. Rows keep sheet order. */
+  var nowD=new Date(), curK=nowD.getFullYear()+'-'+
+    String(nowD.getMonth()+1).padStart(2,'0');
+  order.sort(function(a,b){
+    var ba=a===curK?0:(a>curK?1:2), bb=b===curK?0:(b>curK?1:2);
+    if (ba!==bb) return ba-bb;
+    return ba===2?(a<b?1:-1):(a<b?-1:1); });
   var rows=order.map(function(k){ var rowsInMonth=groups[k];
     var tot=rowsInMonth.reduce(function(s,a){ return s+albumTotal(a); },0);
     var pen=rowsInMonth.reduce(function(s,a){ return s+albumPending(a); },0);
@@ -2903,7 +2913,7 @@ function pushSheetsChunked(onProgress,allowOldWrite,forceOldWrite,deltaOnly){
     /* Delta empty: sheet already has every record/tombstone/
        setting. No network push, no "Push pandren" repeat.
        Verified only if no old-tab write is outstanding. */
-    if (onProgress) onProgress(1,1,0);
+    /* No onProgress: noop must never flash "Push pandren 1/1". */
     var nv=!state.meta.oldTabWritePending;
     return Promise.resolve({ok:true,_deltaNoop:true,_ackVerified:nv,
       _ackReason:nv?'ok':'old-write-pending',_ackRetryable:false,
@@ -3169,6 +3179,7 @@ function setSync(stateName,msg){ state.syncState=stateName; state.syncMsg=msg||'
    Back off 60s; a real local save (syncGen moves) or manual Sync
    Now pushes immediately. */
 var unverifiedBackoffUntil=0, genAtUnverified=-1, lastSettingsPushAt=0;
+var lastPushAt=0, genAtLastPush=-1, PUSH_COOLDOWN_MS=30000;
 function syncNow(manual){
   if (!connected()){ if (manual) toast('First connect pannunga — Control Panel-la URL + token podunga.','err');
     return Promise.resolve(false); }
@@ -3219,6 +3230,14 @@ function syncNow(manual){
           (Date.now()<unverifiedBackoffUntil||redeployBlocked)){
         r.ackVerified=false; r.ackReason=redeployBlocked?
           'old-script-no-ack':'unverified-backoff'; return r; }
+      /* Push-frequency guard: idle ticks/focus pull, but auto
+         PUSH at most once per 30s unless a real save landed
+         (syncGen moved since last push) or manual Sync Now. */
+      if (!manual&&syncGen===genAtLastPush&&
+          Date.now()-lastPushAt<PUSH_COOLDOWN_MS){
+        r.cooldown=true; r.ackVerified=false;
+        r.ackReason='push-cooldown'; return r; }
+      lastPushAt=Date.now(); genAtLastPush=syncGen;
       function attemptPush(retried){
         return pushSheetsChunked(function(i,n){
           setSync('busy','Push pandren '+i+'/'+n+'...'); },
@@ -3252,7 +3271,9 @@ function syncNow(manual){
       /* Only a verified ack clears pending / advances lastSync.
          Unverified stays pending; auto re-push only for a real
          mid-sync edit, not imported echo (loop guard). */
-      if (r.ackVerified){
+      if (r.cooldown){
+        state.meta.pendingSync=true;
+      } else if (r.ackVerified){
         state._lastImportedIds=[];
         unverifiedBackoffUntil=0; genAtUnverified=-1;
         state.meta.lastSync=Date.now();
@@ -3588,7 +3609,7 @@ function importTabs(tabs){
        else classify locally by headers/content. */
     var kind=['album','own','exposing'].indexOf(tab.kind)>=0?tab.kind:
       classifyImportTab(name,rows);
-    var addedHere=0,lastDate=null,lastExplicit=false,albLay=albumLayout(rows);
+    var addedHere=0,lastDate=null,lastExplicit=false,albLay=albumLayout(rows),albumSheetOrder=[];
     function cell(cells,i){ return (cells[i]||'').trim(); }
     rows.forEach(function(cells,rowIdx){ try{
       if (cells.every(function(c){ return !c.trim(); })) return;
@@ -3646,6 +3667,7 @@ function importTabs(tabs){
             if (dateFix){ exA.date=sheetDate; chA=true; }
             exA.importHash=h;
           }
+          albumSheetOrder.push(exA.id);
           if (chA){ exA.updatedAt=Date.now(); result.updated++; result.importedIds.push(exA.id); }
           else result.duplicates++;
           return; }
@@ -3658,7 +3680,7 @@ function importTabs(tabs){
           notes:reviewA?AMOUNT_REVIEW_NOTE:'',
           importHash:h,updatedAt:Date.now()}));
         if (reviewA) result.amountReview++;
-        result.albumAdded++; addedHere++; result.importedIds.push(state.data.albumEditing[state.data.albumEditing.length-1].id);
+        result.albumAdded++; addedHere++; albumSheetOrder.push(state.data.albumEditing[state.data.albumEditing.length-1].id); result.importedIds.push(state.data.albumEditing[state.data.albumEditing.length-1].id);
       } else if (rowKind==='own'){
         var parsed=sheetParseDate(cell(cells,0)), rawNm=cell(cells,1);
         if (!parsed||!rawNm){ result.skipped++; return; }
@@ -3801,6 +3823,17 @@ function importTabs(tabs){
         result.exposingAdded++; addedHere++; result.importedIds.push(state.data.exposing[state.data.exposing.length-1].id);
       }
     }catch(e){ result.skipped++; } });
+    /* Sheet order preserve: album rows follow sheet row order;
+       local-only entries keep their order after. */
+    if (albumSheetOrder.length){
+      var rank={}; albumSheetOrder.forEach(function(id,i){ rank[id]=i; });
+      state.data.albumEditing=state.data.albumEditing
+        .map(function(a,i){ return {a:a,i:i}; })
+        .sort(function(x,y){
+          var rx=rank[x.a.id]===undefined?1e9:rank[x.a.id];
+          var ry=rank[y.a.id]===undefined?1e9:rank[y.a.id];
+          return rx!==ry?rx-ry:x.i-y.i; })
+        .map(function(x){ return x.a; }); }
     result.tabNotes.push('Tab "'+name+'" → '+kind+': '+addedHere+' added');
   }catch(e){} });
   try{ result.migrated+=healOwnExposingDuplicates(); }catch(e){}
@@ -3827,7 +3860,7 @@ function upsertAlbum(a){ clearTombstone(state.meta.deletedAlbumIds,a.id);
       state.data.albumPersons.indexOf(a.person)<0) state.data.albumPersons.push(a.person);
   rememberPerson(a.person);
   var idx=state.data.albumEditing.findIndex(function(k){ return k.id===a.id; });
-  if (idx>=0) state.data.albumEditing[idx]=a; else state.data.albumEditing.unshift(a);
+  if (idx>=0) state.data.albumEditing[idx]=a; else state.data.albumEditing.push(a); /* append: sheet order, last in month */
   markChanged(); }
 
 /* ---------- global events ---------- */
@@ -4168,11 +4201,15 @@ window.addEventListener('focus',checkDashboardUpdate);
    executions; syncNow itself is overlap-guarded).
    Resume/focus/online syncs immediately. */
 setInterval(function(){ if (connected() && !state.syncing &&
-  document.visibilityState==='visible') syncNow(false); },5000);
-window.addEventListener('focus',function(){
-  if (connected() && !state.syncing) syncNow(false); });
+  document.visibilityState==='visible') syncNow(false); },15000);
+var lastFocusSyncAt=0;
+function focusSync(){ var now=Date.now();
+  if (now-lastFocusSyncAt<15000) return; /* focus spam guard */
+  lastFocusSyncAt=now;
+  if (connected() && !state.syncing) syncNow(false); }
+window.addEventListener('focus',focusSync);
 document.addEventListener('visibilitychange',function(){
-  if (document.visibilityState==='visible' && connected()) syncNow(false); });
+  if (document.visibilityState==='visible') focusSync(); });
 window.addEventListener('online',function(){ if (connected()) syncNow(false); });
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
