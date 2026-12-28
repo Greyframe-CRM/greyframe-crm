@@ -1490,7 +1490,9 @@ function checkDashboardUpdate(){
     if (i>=urls.length) return;
     fetch(urls[i],{cache:'no-store'})
       .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(m){ if (m&&+m.versionCode>DASH_VERSION_CODE){
+      .then(function(m){ if (!(m&&+m.versionCode>DASH_VERSION_CODE)){
+          attempt(i+1); return; }
+        if (m&&+m.versionCode>DASH_VERSION_CODE){
         dashUpdate=m; updateSyncUi();
         var b=document.getElementById('dash-update-banner');
         if (b){ b.style.display='flex';
