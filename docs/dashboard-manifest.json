@@ -1,5 +1,5 @@
 {
-  "versionCode": 48,
-  "versionName": "3.1.6",
-  "changelog": "Album month/year fix: year band (2026) anchor, DEC=2025 JAN=2026, sheet order preserve. Push 2/14 repeat fix: ack applied ella batch-layum aggregate, gfVerified-na kept thavira ella hash-um mark."
+  "versionCode": 49,
+  "versionName": "3.1.7",
+  "changelog": "Album year fix: 2026 band keela ella month-um 2026, mela OCT/NOV/DEC 2025. One-time re-import heal."
 }
