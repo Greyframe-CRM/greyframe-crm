@@ -1,5 +1,5 @@
 {
-  "versionCode": 46,
-  "versionName": "3.1.4",
-  "changelog": "Gallery: greyframe.in website photos auto-sync (fallback saved photos). Refresh panna pudhu version varum."
+  "versionCode": 47,
+  "versionName": "3.1.5",
+  "changelog": "Push frequency fix: idle tick pull mattum, auto-push 30s cooldown, noop-la Push kaatadhu."
 }
