@@ -1429,7 +1429,15 @@ function syncLabel(){ if (!connected()) return 'Not connected';
   if (state.syncState==='pending') return 'Pending sync';
   if (state.meta.lastSync) return 'Synced ✓ '+fmtDateShort(state.meta.lastSync)+', '+fmtTime(state.meta.lastSync);
   return 'Connected'; }
-var DASH_VERSION='3.1.6', DASH_VERSION_CODE=48, dashUpdate=null;
+var DASH_VERSION='3.1.7', DASH_VERSION_CODE=49, dashUpdate=null;
+/* Album year fix: below the "2026" band every month is 2026 (above
+   OCT/NOV/DEC = 2025). Existing records only heal on re-import, and
+   pull skips old tabs when oldTabsVersion is unchanged — so clear
+   the version gates once for this dashboard version to force one
+   full old-tab re-import on the next sync. */
+try{ if (store.get('gfAlbumYearFix')!==DASH_VERSION){
+  state.meta.oldTabsVersion=''; state.meta.pullVersion='';
+  store.set('gfAlbumYearFix',DASH_VERSION); } }catch(e){}
 function versionLabel(){ return 'v'+DASH_VERSION+
   (dashUpdate?' \u00b7 Update v'+dashUpdate.versionName+' irukku':''); }
 /* Fixed hosting: dashboard lives at one GitHub Pages link. It checks
@@ -3629,8 +3637,9 @@ function albumBandDates(rows){
   var pendingAnchor=null, hasAnchor=false;
   (rows||[]).forEach(function(cells,idx){
     cells=(cells||[]).map(function(c){ return String(c==null?'':c); });
-    var first=(cells[0]||'').trim();
-    var restBlank=cells.slice(1).every(function(c){ return !c.trim(); });
+    var nonBlank=cells.map(function(c){return c.trim();}).filter(Boolean);
+    var first=nonBlank.length===1?nonBlank[0]:(cells[0]||'').trim();
+    var restBlank=nonBlank.length<=1;
     if (/^20\d\d$/.test(first)&&restBlank){
       pendingAnchor=+first; hasAnchor=true; return; }
     var m=first.match(/^([A-Za-z]+)(?:\s+(\d{4}))?$/);
