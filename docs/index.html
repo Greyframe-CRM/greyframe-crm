@@ -1281,6 +1281,36 @@ function healOwnExposingDuplicates(){
     else b.payments=manual;
     b.updatedAt=Date.now(); healed++; });
   return healed; }
+/* Force-heal existing Album years WITHOUT waiting for import.
+   Live bug (2026-12-28 screenshot): dashboard still showed
+   Dec 2026 / Jan 2027 / Mar 2027 and Push 2/6 — the one-time
+   re-import gate ran at script-parse time, BEFORE loadAll(), so
+   loadAll() restored oldTabsVersion/pullVersion from localStorage
+   and the forced re-import never happened. Heal locally instead:
+   imported Album records dated 2026+ are the +1-year poisoned ones
+   (DEC band above the "2026" band = Dec 2025, JAN/FEB/MAR below it
+   = 2026), so shift them back one year once, mark pending so the
+   correction pushes to GF + sheet column G, and clear the version
+   gates AFTER meta is restored so the next pull re-imports old
+   tabs and band dates confirm/correct every record. Manual
+   (non-imported) Album entries are never touched. One-time per
+   dashboard version: re-running must not shift again (push loop). */
+function forceHealAlbumYears(){
+  try{ if (store.get('gfAlbumYearForceHeal')===DASH_VERSION) return 0; }
+  catch(e){ return 0; }
+  var healed=0, now=Date.now();
+  state.data.albumEditing.forEach(function(a){
+    var imported=!!a.importHash||/imported/i.test(a.notes||'');
+    if (!imported) return;
+    var d=new Date(a.date);
+    if (isNaN(d.getTime())||d.getFullYear()<2026) return;
+    a.date=new Date(d.getFullYear()-1,d.getMonth(),1,12).getTime();
+    a.updatedAt=now; healed++; });
+  state.meta.oldTabsVersion=''; state.meta.pullVersion='';
+  if (healed) state.meta.pendingSync=true;
+  try{ store.set('gfAlbumYearForceHeal',DASH_VERSION); }catch(e){}
+  persist();
+  return healed; }
 function loadAll(){
   var cfg=readJson('gf_dash_config',{}); state.config={url:safeStr(cfg.url).trim(),
     token:safeStr(cfg.token).trim(),importSheetId:safeStr(cfg.importSheetId).trim()};
@@ -1315,6 +1345,7 @@ function loadAll(){
     return {id:safeStr(x.url), name:safeStr(x.name), url:safeStr(x.url), web:true}; })
     .filter(function(x){ return /^https:\/\/greyframe\.in\//.test(x.url); });
   state.webGalleryAt=safeUpdatedAt(wg.at);
+  try{ forceHealAlbumYears(); }catch(e){}
   try{ if (cleanupImplausibleAmounts()+healOwnExposingDuplicates()>0){
     state.meta.pendingSync=true; persist(); } }catch(e){}
   if (state.meta.pendingSync) state.syncState='pending';
@@ -1429,15 +1460,11 @@ function syncLabel(){ if (!connected()) return 'Not connected';
   if (state.syncState==='pending') return 'Pending sync';
   if (state.meta.lastSync) return 'Synced ✓ '+fmtDateShort(state.meta.lastSync)+', '+fmtTime(state.meta.lastSync);
   return 'Connected'; }
-var DASH_VERSION='3.1.7', DASH_VERSION_CODE=49, dashUpdate=null;
-/* Album year fix: below the "2026" band every month is 2026 (above
-   OCT/NOV/DEC = 2025). Existing records only heal on re-import, and
-   pull skips old tabs when oldTabsVersion is unchanged — so clear
-   the version gates once for this dashboard version to force one
-   full old-tab re-import on the next sync. */
-try{ if (store.get('gfAlbumYearFix')!==DASH_VERSION){
-  state.meta.oldTabsVersion=''; state.meta.pullVersion='';
-  store.set('gfAlbumYearFix',DASH_VERSION); } }catch(e){}
+var DASH_VERSION='3.1.8', DASH_VERSION_CODE=50, dashUpdate=null;
+/* Album year force-heal + version-gate clear lives in loadAll()
+   (forceHealAlbumYears), AFTER meta is restored from localStorage.
+   It must never run here at parse time: loadAll() would overwrite
+   the cleared gates with the stored ones (the v3.1.7 live bug). */
 function versionLabel(){ return 'v'+DASH_VERSION+
   (dashUpdate?' \u00b7 Update v'+dashUpdate.versionName+' irukku':''); }
 /* Fixed hosting: dashboard lives at one GitHub Pages link. It checks
