@@ -1,6 +1,6 @@
 {
-  "versionCode": 42,
-  "versionName": "3.1.0",
-  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.1.0/GREYFRAME-CRM-debug.apk",
-  "changelog": "Pudhu dark UI: near-black graphite gradient, silver glow, crystal-glass cards, platinum highlights, round buttons, pill filters, Montserrat + serif headings. Sync logic change illa, data safe."
+  "versionCode": 43,
+  "versionName": "3.1.1",
+  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.1.1/GREYFRAME-CRM-debug.apk",
+  "changelog": "Pill bottom nav + All/Own/Exposing/Album pills + pudhu dark graphite theme. Sync change illa, data safe."
 }
