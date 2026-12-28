@@ -1,5 +1,5 @@
 {
-  "versionCode": 47,
-  "versionName": "3.1.5",
-  "changelog": "Push frequency fix: idle tick pull mattum, auto-push 30s cooldown, noop-la Push kaatadhu."
+  "versionCode": 48,
+  "versionName": "3.1.6",
+  "changelog": "Album month/year fix: year band (2026) anchor, DEC=2025 JAN=2026, sheet order preserve. Push 2/14 repeat fix: ack applied ella batch-layum aggregate, gfVerified-na kept thavira ella hash-um mark."
 }
