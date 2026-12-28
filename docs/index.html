@@ -1145,7 +1145,7 @@ var state={
        write-back not verified applied (never cleared on ok:true). */
     syncedHashes:{}, syncedExtrasHash:'', syncedTombstoneHash:'',
     oldTabWritePending:false, oldWriteFullCatchUp:false },
-  gallery:[], syncing:false, syncState:'idle', syncMsg:'', bizEditing:false,
+  gallery:[], webGallery:[], webGalleryAt:0, webGalleryLive:false, syncing:false, syncState:'idle', syncMsg:'', bizEditing:false,
   q:{bookings:'',exposing:'',album:''}, filter:{bookings:'All',exposing:'All',album:'All'},
   calCursor:null, calSelected:null
 };
@@ -1307,6 +1307,11 @@ function loadAll(){
   state.gallery=asArr(g).map(function(x){ x=asObj(x); return {id:safeStr(x.id)||uid(),
     name:safeStr(x.name), dataUrl:safeStr(x.dataUrl), addedAt:safeUpdatedAt(x.addedAt)}; })
     .filter(function(x){ return x.dataUrl.indexOf('data:image/')===0; });
+  var wg=asObj(readJson('gf_dash_web_gallery',{}));
+  state.webGallery=asArr(wg.items).map(function(x){ x=asObj(x);
+    return {id:safeStr(x.url), name:safeStr(x.name), url:safeStr(x.url), web:true}; })
+    .filter(function(x){ return /^https:\/\/greyframe\.in\//.test(x.url); });
+  state.webGalleryAt=safeUpdatedAt(wg.at);
   try{ if (cleanupImplausibleAmounts()+healOwnExposingDuplicates()>0){
     state.meta.pendingSync=true; persist(); } }catch(e){}
   if (state.meta.pendingSync) state.syncState='pending';
@@ -1421,7 +1426,7 @@ function syncLabel(){ if (!connected()) return 'Not connected';
   if (state.syncState==='pending') return 'Pending sync';
   if (state.meta.lastSync) return 'Synced ✓ '+fmtDateShort(state.meta.lastSync)+', '+fmtTime(state.meta.lastSync);
   return 'Connected'; }
-var DASH_VERSION='3.1.3', DASH_VERSION_CODE=45, dashUpdate=null;
+var DASH_VERSION='3.1.4', DASH_VERSION_CODE=46, dashUpdate=null;
 function versionLabel(){ return 'v'+DASH_VERSION+
   (dashUpdate?' \u00b7 Update v'+dashUpdate.versionName+' irukku':''); }
 /* Fixed hosting: dashboard lives at one GitHub Pages link. It checks
@@ -1596,10 +1601,12 @@ function head(title, sub, actions){ return '<div class="view-head"><div>'+
   (actions?'<div class="head-actions">'+actions+'</div>':'')+'</div>'; }
 function heroStripHtml(){ var caps=['Weddings','Portraits','Candid','Albums'];
   var ph=['ph1','ph2','ph3','ph4']; var words=['The vows','The glance','The laughter','The keepsake'];
-  var items=[0,1,2,3].map(function(i){ var g=state.gallery[i];
-    return '<figure>'+(g?'<img src="'+g.src+'" alt="'+esc(g.name||caps[i])+'">'
+  var pool=state.gallery.concat(webGalleryItems());
+  var items=[0,1,2,3].map(function(i){ var g=pool[i];
+    var src=g?(g.dataUrl||g.url||''):'';
+    return '<figure>'+(src?'<img src="'+esc(src)+'" alt="'+esc(g.name||caps[i])+'" loading="lazy" onerror="this.style.display=\'none\'">'
       :'<div class="ph '+ph[i]+'">'+words[i]+'</div>')+
-      '<figcaption>'+caps[i]+'</figcaption></figure>'; }).join('');
+      '<figcaption>'+esc(g&&g.web&&g.name?g.name:caps[i])+'</figcaption></figure>'; }).join('');
   return '<div class="hero-strip">'+items+'</div>'; }
 function heroHtml(){ return '<section class="hero"><p class="eyebrow">Greyframe.in · Tuticorin</p>'+
   '<h2>Turning moments into <em>timeless memories.</em></h2>'+
@@ -2050,20 +2057,104 @@ function viewReports(){
     '</div>';
 }
 
-/* ---------- gallery (local only, not synced) ---------- */
+/* ---------- gallery: greyframe.in website (auto-sync) + local ---------- */
+var WEB_GALLERY_PAGES=[
+  {url:'https://greyframe.in/', name:''},
+  {url:'https://greyframe.in/service.php?slug=wedding', name:'Wedding Stories'},
+  {url:'https://greyframe.in/service.php?slug=outdoor-portrait', name:'Outdoor Shoot'},
+  {url:'https://greyframe.in/service.php?slug=maternity', name:'Motherhood Moments'},
+  {url:'https://greyframe.in/service.php?slug=baby-portrait', name:'Little Beginnings'}];
+/* Fallback seed = current website category photos (checked 2026-12-28).
+   Shown when the browser blocks reading greyframe.in directly (CORS);
+   <img> hotlink still works. Live fetch replaces these automatically. */
+var WEB_GALLERY_SEED=[
+  {name:'Wedding Stories', url:'https://greyframe.in/uploads/services/f86929baf98f161a.jpg'},
+  {name:'Outdoor Shoot', url:'https://greyframe.in/uploads/services/c4c88ebc4773fcf9.jpg'},
+  {name:'Motherhood Moments', url:'https://greyframe.in/uploads/services/7e102c593136cd79.jpg'},
+  {name:'Little Beginnings', url:'https://greyframe.in/uploads/services/753cfc870dabe050.jpg'}]
+  .map(function(x){ x.id=x.url; x.web=true; return x; });
+function webGalleryItems(){ return state.webGallery.length?state.webGallery:WEB_GALLERY_SEED; }
+var webGalleryBusy=false, webGalleryTriedAt=0;
+function syncWebGallery(force){
+  if (webGalleryBusy) return;
+  if (!force && Date.now()-webGalleryTriedAt<600000) return; /* 10 min throttle */
+  webGalleryBusy=true; webGalleryTriedAt=Date.now();
+  var jobs=WEB_GALLERY_PAGES.map(function(pg){
+    return fetch(pg.url,{cache:'no-store'}).then(function(r){
+      if (!r.ok) throw new Error('http '+r.status); return r.text(); })
+    .then(function(html){
+      var doc=new DOMParser().parseFromString(html,'text/html');
+      var out=[];
+      Array.prototype.forEach.call(doc.querySelectorAll('img'),function(im){
+        var src=im.getAttribute('data-src')||im.getAttribute('src')||'';
+        if (!src && im.getAttribute('srcset'))
+          src=im.getAttribute('srcset').split(',')[0].trim().split(/\s+/)[0];
+        try{ src=new URL(src,pg.url).href; }catch(e){ return; }
+        if (!/^https:\/\/(www\.)?greyframe\.in\//.test(src)) return;
+        if (!/\.(jpe?g|png|webp)(\?|$)/i.test(src)) return;
+        if (/logo|icon|favicon/i.test(src)) return;
+        out.push({id:src,url:src,web:true,
+          name:pg.name||(im.getAttribute('alt')||'').trim()||'Greyframe'});
+      });
+      /* CSS background photos on the page too */
+      var m, re=/url\(['"]?([^'")]+\.(?:jpe?g|png|webp))['"]?\)/gi;
+      while((m=re.exec(html))){
+        try{ var u=new URL(m[1],pg.url).href; }catch(e){ continue; }
+        if (/^https:\/\/(www\.)?greyframe\.in\//.test(u) && !/logo|icon/i.test(u))
+          out.push({id:u,url:u,web:true,name:pg.name||'Greyframe'});
+      }
+      return out;
+    }).catch(function(){ return null; });
+  });
+  Promise.all(jobs).then(function(pages){
+    webGalleryBusy=false;
+    var okPages=pages.filter(function(x){ return x!==null; });
+    if (!okPages.length){ state.webGalleryLive=false;
+      if (force) toast('Website direct read block aachu (CORS) — saved website photos kaatudhu.','err');
+      if (state.view==='gallery') refresh(); return; }
+    var seen={}, items=[];
+    /* service-category photos first (named), then homepage extras */
+    pages.slice(1).concat(pages.slice(0,1)).forEach(function(list){
+      (list||[]).forEach(function(it){
+        if (!seen[it.url] && items.length<60){ seen[it.url]=1; items.push(it); } }); });
+    if (!items.length){ state.webGalleryLive=false; return; }
+    var before=JSON.stringify(state.webGallery.map(function(x){return x.url;}));
+    state.webGallery=items; state.webGalleryLive=true; state.webGalleryAt=Date.now();
+    store.set('gf_dash_web_gallery', JSON.stringify({at:state.webGalleryAt,
+      items:items.map(function(x){ return {name:x.name,url:x.url}; })}));
+    if (force) toast('greyframe.in photos sync aachu ✓ '+items.length+' photo','ok');
+    if (before!==JSON.stringify(items.map(function(x){return x.url;})) ||
+        state.view==='gallery' || state.view==='dashboard') refresh();
+  });
+}
 function viewGallery(){
+  var web=webGalleryItems().map(function(g){
+    return '<div class="g-item"><img src="'+esc(g.url)+'" alt="'+esc(g.name||'Website photo')+
+      '" loading="lazy" onerror="this.closest(\'.g-item\').style.display=\'none\'">'+
+      '<div class="g-bar"><span>'+esc(g.name||'Greyframe')+'</span>'+
+      '<button class="icon-btn" data-act="view-web-photo" data-id="'+esc(g.id)+
+      '" aria-label="View photo">'+icon('eye')+'</button></div></div>'; }).join('');
   var items=state.gallery.map(function(g){
     return '<div class="g-item"><img src="'+esc(g.dataUrl)+'" alt="'+esc(g.name||'Gallery photo')+'" loading="lazy">'+
       '<div class="g-bar"><span>'+esc(g.name||'Photo')+'</span>'+
       '<button class="icon-btn" data-act="view-photo" data-id="'+esc(g.id)+'" aria-label="View photo">'+icon('eye')+'</button>'+
       '<button class="icon-btn" data-act="del-photo" data-id="'+esc(g.id)+'" aria-label="Delete photo">'+icon('trash')+'</button></div></div>'; }).join('');
-  return head('Gallery','Portfolio photos — indha browser-la mattum save aagum, Google sync aagaadhu.',
+  var status=state.webGalleryLive
+    ? 'greyframe.in-la irundhu auto sync aachu ✓ '+(state.webGalleryAt?fmtDate(state.webGalleryAt):'')+
+      ' — website-la photo add/change pannina dashboard open/focus-la pudhusu varum.'
+    : (state.webGallery.length
+      ? 'greyframe.in photos (saved copy) — live check nadakkudhu / browser block pannina saved copy dhaan kaatum.'
+      : 'greyframe.in website photos — live read block aanaalum indha photos kaatum. Website-la pudhu photo potta, live read allow aana auto varum.');
+  return head('Gallery','Website photos auto-sync + unga local photos.',
+      '<button class="btn" data-act="sync-web-gallery">'+icon('sync')+'Website Sync</button>'+
       '<label class="btn primary" style="cursor:pointer">'+icon('plus')+'Add Photos'+
       '<input type="file" accept="image/*" multiple data-gallery-input style="display:none"></label>')+
-    '<div class="notice info" style="margin-bottom:16px">Photos indha device/browser local storage-la dhaan irukkum '+
-    '(sync aagaadhu). Vera device-la kaatanum-na angayum add pannanum. Periya photos auto-resize aagum.</div>'+
+    '<div class="notice info" style="margin-bottom:16px">'+esc(status)+'</div>'+
+    '<h3 style="margin:0 0 12px">greyframe.in Website</h3>'+
+    '<div class="gallery-grid" style="margin-bottom:28px">'+web+'</div>'+
+    '<h3 style="margin:0 0 12px">Local Photos (indha browser mattum)</h3>'+
     (items?'<div class="gallery-grid">'+items+'</div>'
-      :'<div class="card">'+emptyState('Gallery empty','Unga best work photos add pannunga — client-ku kaata ready-a irukkum.')+'</div>');
+      :'<div class="card">'+emptyState('Local gallery empty','Venumna inga extra photos add pannunga — website photos mela auto varum.')+'</div>');
 }
 
 /* ---------- Control Panel (settings/packages/prices/event types
@@ -3872,6 +3963,12 @@ document.addEventListener('click',function(e){
       state.meta.lastSync=0; state.meta.pendingSync=false;
       clearDeltaBaseline();
       persist(); persistGallery(); setSync('idle'); refresh(); toast('Local data cleared.'); }); }
+  else if (act==='sync-web-gallery'){ toast('greyframe.in photos check pandren…'); syncWebGallery(true); }
+  else if (act==='view-web-photo'){ var wg2=findById(webGalleryItems(),id); if (!wg2) return;
+    openModal(modalHead(wg2.name||'Photo')+'<img src="'+esc(wg2.url)+
+      '" alt="'+esc(wg2.name||'Website photo')+'" style="width:100%;border-radius:14px;display:block">'+
+      '<div class="modal-foot"><a class="btn" href="https://greyframe.in" target="_blank" rel="noopener">Website open</a>'+
+      '<button class="btn" data-act="close-modal">Close</button></div>',true); }
   else if (act==='view-photo'){ var g=findById(state.gallery,id); if (!g) return;
     openModal(modalHead(g.name||'Photo')+'<img src="'+esc(g.dataUrl)+
       '" alt="'+esc(g.name||'Gallery photo')+'" style="width:100%;border-radius:14px;display:block">'+
@@ -4061,7 +4158,10 @@ if (!connected() && !state.meta.skippedConnect && !hasData) renderConnect();
 else { renderShell(); if (connected()) setTimeout(function(){
   autoRestoreCheck().then(function(){ syncNow(false); }); },100); }
 checkDashboardUpdate();
+syncWebGallery(false);
 setInterval(checkDashboardUpdate,300000);
+setInterval(function(){ syncWebGallery(false); },1800000);
+window.addEventListener('focus',function(){ syncWebGallery(false); });
 window.addEventListener('focus',checkDashboardUpdate);
 /* Fast sync: auto-pull every 5s while dashboard open AND visible
    (unchanged pull = tiny reply; hidden tab does not burn Apps Script
