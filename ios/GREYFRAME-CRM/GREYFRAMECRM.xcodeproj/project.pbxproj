@@ -1,0 +1,231 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = { };
+	objectVersion = 56;
+	objects = {
+		0000000000000000000000C8 /* GREYFRAMECRMApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000064 /* GREYFRAMECRMApp.swift */; };
+		0000000000000000000000C9 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000065 /* Models.swift */; };
+		0000000000000000000000CA /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000066 /* Store.swift */; };
+		0000000000000000000000CB /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000067 /* Theme.swift */; };
+		0000000000000000000000CC /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000068 /* ContentView.swift */; };
+		0000000000000000000000CD /* BookingFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000069 /* BookingFormView.swift */; };
+		0000000000000000000000CE /* BookingDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000006A /* BookingDetailView.swift */; };
+		0000000000000000000000CF /* SharePack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000006B /* SharePack.swift */; };
+		0000000000000000000000D6 /* V27.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000006C /* V27.swift */; };
+		0000000000000000000000E0 /* Montserrat-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000D0 /* Montserrat-Regular.ttf */; };
+		0000000000000000000000E1 /* Montserrat-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000D1 /* Montserrat-Medium.ttf */; };
+		0000000000000000000000E2 /* Montserrat-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000D2 /* Montserrat-SemiBold.ttf */; };
+		0000000000000000000000E3 /* Montserrat-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000D3 /* Montserrat-Bold.ttf */; };
+		0000000000000000000000E4 /* Montserrat-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000D4 /* Montserrat-Italic.ttf */; };
+		00000000000000000000012D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000012C /* Assets.xcassets */; };
+		000000000000000000000064 /* GREYFRAMECRMApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GREYFRAMECRMApp.swift; sourceTree = "<group>"; };
+		000000000000000000000065 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		000000000000000000000066 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		000000000000000000000067 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		000000000000000000000068 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		000000000000000000000069 /* BookingFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookingFormView.swift; sourceTree = "<group>"; };
+		00000000000000000000006A /* BookingDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookingDetailView.swift; sourceTree = "<group>"; };
+		00000000000000000000006B /* SharePack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharePack.swift; sourceTree = "<group>"; };
+		00000000000000000000006C /* V27.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V27.swift; sourceTree = "<group>"; };
+		0000000000000000000000D0 /* Montserrat-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/Montserrat-Regular.ttf"; sourceTree = "<group>"; };
+		0000000000000000000000D1 /* Montserrat-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/Montserrat-Medium.ttf"; sourceTree = "<group>"; };
+		0000000000000000000000D2 /* Montserrat-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/Montserrat-SemiBold.ttf"; sourceTree = "<group>"; };
+		0000000000000000000000D3 /* Montserrat-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/Montserrat-Bold.ttf"; sourceTree = "<group>"; };
+		0000000000000000000000D4 /* Montserrat-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/Montserrat-Italic.ttf"; sourceTree = "<group>"; };
+		0000000000000000000000D5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		00000000000000000000012C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		000000000000000000000190 /* GREYFRAMECRM.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GREYFRAMECRM.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000197 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		000000000000000000000191 /* GREYFRAMECRM */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000064 /* GREYFRAMECRMApp.swift */,
+				000000000000000000000065 /* Models.swift */,
+				000000000000000000000066 /* Store.swift */,
+				000000000000000000000067 /* Theme.swift */,
+				000000000000000000000068 /* ContentView.swift */,
+				000000000000000000000069 /* BookingFormView.swift */,
+				00000000000000000000006A /* BookingDetailView.swift */,
+				00000000000000000000006B /* SharePack.swift */,
+				00000000000000000000006C /* V27.swift */,
+				00000000000000000000012C /* Assets.xcassets */,
+				0000000000000000000000D0 /* Montserrat-Regular.ttf */,
+				0000000000000000000000D1 /* Montserrat-Medium.ttf */,
+				0000000000000000000000D2 /* Montserrat-SemiBold.ttf */,
+				0000000000000000000000D3 /* Montserrat-Bold.ttf */,
+				0000000000000000000000D4 /* Montserrat-Italic.ttf */,
+				0000000000000000000000D5 /* Info.plist */,
+			);
+			path = GREYFRAMECRM;
+			sourceTree = "<group>";
+		};
+		000000000000000000000194 = {
+			isa = PBXGroup;
+			children = (000000000000000000000190 /* GREYFRAMECRM.app */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		000000000000000000000195 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0000000000000000000000C8 /* GREYFRAMECRMApp.swift in Sources */,
+				0000000000000000000000C9 /* Models.swift in Sources */,
+				0000000000000000000000CA /* Store.swift in Sources */,
+				0000000000000000000000CB /* Theme.swift in Sources */,
+				0000000000000000000000CC /* ContentView.swift in Sources */,
+				0000000000000000000000CD /* BookingFormView.swift in Sources */,
+				0000000000000000000000CE /* BookingDetailView.swift in Sources */,
+				0000000000000000000000CF /* SharePack.swift in Sources */,
+				0000000000000000000000D6 /* V27.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000196 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000000000000000012D /* Assets.xcassets in Resources */,
+				0000000000000000000000E0 /* Montserrat-Regular.ttf in Resources */,
+				0000000000000000000000E1 /* Montserrat-Medium.ttf in Resources */,
+				0000000000000000000000E2 /* Montserrat-SemiBold.ttf in Resources */,
+				0000000000000000000000E3 /* Montserrat-Bold.ttf in Resources */,
+				0000000000000000000000E4 /* Montserrat-Italic.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000193 /* GREYFRAMECRM */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000199;
+			buildPhases = (000000000000000000000195 /* Sources */, 000000000000000000000197 /* Frameworks */, 000000000000000000000196 /* Resources */);
+			buildRules = ();
+			dependencies = ();
+			name = GREYFRAMECRM;
+			productName = GREYFRAMECRM;
+			productReference = 000000000000000000000190 /* GREYFRAMECRM.app */;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000192 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = { 000000000000000000000193 = { CreatedOnToolsVersion = 15.0; }; };
+			};
+			buildConfigurationList = 000000000000000000000198;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = 0000000000000000000001F4;
+			productRefGroup = 000000000000000000000194 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (000000000000000000000193 /* GREYFRAMECRM */);
+		};
+		0000000000000000000001F4 = {
+			isa = PBXGroup;
+			children = (000000000000000000000191 /* GREYFRAMECRM */, 000000000000000000000194 /* Products */);
+			sourceTree = "<group>";
+		};
+		00000000000000000000019A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		00000000000000000000019B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		00000000000000000000019C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 48;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "GREYFRAMECRM/Info.plist";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "GREYFRAME bookings-a Apple Calendar-la add panna";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "GREYFRAME bookings-a Apple Calendar-la add/update panna";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 3.1.6;
+				PRODUCT_BUNDLE_IDENTIFIER = in.greyframe.crm;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		00000000000000000000019D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 48;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "GREYFRAMECRM/Info.plist";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "GREYFRAME bookings-a Apple Calendar-la add panna";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "GREYFRAME bookings-a Apple Calendar-la add/update panna";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 3.1.6;
+				PRODUCT_BUNDLE_IDENTIFIER = in.greyframe.crm;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		000000000000000000000198 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (00000000000000000000019A /* Debug */, 00000000000000000000019B /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000199 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (00000000000000000000019C /* Debug */, 00000000000000000000019D /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = 000000000000000000000192 /* Project object */;
+}
