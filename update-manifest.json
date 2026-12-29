@@ -1,6 +1,6 @@
 {
-  "versionCode": 48,
-  "versionName": "3.1.6",
-  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.1.6/GREYFRAME-CRM-debug.apk",
-  "changelog": "Splash final: first style + typing tagline, darker glow, smooth. Album year: 2026 band keela ella month-um 2026, mela OCT/NOV/DEC 2025, one-time re-import heal."
+  "versionCode": 49,
+  "versionName": "3.1.7",
+  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.1.7/GREYFRAME-CRM-debug.apk",
+  "changelog": "Sync Pending fix: delete-vs-edit conflict, blank ghost records, kept-record deadlock, pending badge reset. Code.gs redeploy thevai illa."
 }
