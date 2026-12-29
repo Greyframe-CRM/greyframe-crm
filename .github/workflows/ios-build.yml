@@ -7,7 +7,11 @@ on:
       - '.github/workflows/ios-build.yml'
 jobs:
   build:
-    runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-26, macos-latest, xcode-27]
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - name: Xcode version
@@ -38,7 +42,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: greyframe-ios-unsigned
+          name: greyframe-ios-unsigned-${{ matrix.runner }}
           path: |
             GREYFRAME-CRM-unsigned.ipa
             build-sim.log
