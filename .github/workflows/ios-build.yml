@@ -7,7 +7,7 @@ on:
       - '.github/workflows/ios-build.yml'
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
       - name: Xcode version
@@ -16,7 +16,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project ios/GREYFRAME-CRM/GREYFRAMECRM.xcodeproj \
-            -scheme GREYFRAMECRM -configuration Release \
+            -target GREYFRAMECRM -configuration Release \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build-sim \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-sim.log
@@ -24,7 +24,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project ios/GREYFRAME-CRM/GREYFRAMECRM.xcodeproj \
-            -scheme GREYFRAMECRM -configuration Release \
+            -target GREYFRAMECRM -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build-device \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee build-device.log
