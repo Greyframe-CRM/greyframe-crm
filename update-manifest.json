@@ -1,6 +1,6 @@
 {
-  "versionCode": 49,
-  "versionName": "3.1.7",
-  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.1.7/GREYFRAME-CRM-debug.apk",
-  "changelog": "Sync Pending fix: delete-vs-edit conflict, blank ghost records, kept-record deadlock, pending badge reset. Code.gs redeploy thevai illa."
+  "versionCode": 50,
+  "versionName": "3.1.8",
+  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.1.8/GREYFRAME-CRM-debug.apk",
+  "changelog": "old-tabs-error fix: actual error detail + script version status-la theriyum, editedIds/writeBackIds delta fix. Code.gs 3.1.1 oru vaati redeploy pannanum (TOKEN appadiye, URL maaraadhu), apram Sync Now."
 }
