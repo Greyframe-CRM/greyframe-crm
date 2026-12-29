@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Partial Info.plist: Xcode merges this with the generated keys
+     (GENERATE_INFOPLIST_FILE=YES + INFOPLIST_FILE in project.pbxproj).
+     Holds only what generated keys cannot express: the Montserrat
+     UIAppFonts array and the Face ID usage description. -->
+<plist version="1.0">
+<dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Montserrat-Regular.ttf</string>
+		<string>Montserrat-Medium.ttf</string>
+		<string>Montserrat-SemiBold.ttf</string>
+		<string>Montserrat-Bold.ttf</string>
+		<string>Montserrat-Italic.ttf</string>
+	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>GREYFRAME CRM unlock panna Face ID use pannalam</string>
+</dict>
+</plist>
