@@ -1,0 +1,46 @@
+name: ios-build
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-build.yml'
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: xcodebuild -version && xcodebuild -list -project ios/GREYFRAME-CRM/GREYFRAMECRM.xcodeproj
+      - name: Build (simulator, unsigned compile proof)
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/GREYFRAME-CRM/GREYFRAMECRM.xcodeproj \
+            -scheme GREYFRAMECRM -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build-sim \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-sim.log
+      - name: Build (device, unsigned) and package IPA
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/GREYFRAME-CRM/GREYFRAMECRM.xcodeproj \
+            -scheme GREYFRAMECRM -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build-device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee build-device.log
+          APP=$(find build-device -name 'GREYFRAMECRM.app' -type d | head -1)
+          echo "APP=$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -r GREYFRAME-CRM-unsigned.ipa Payload
+          ls -la GREYFRAME-CRM-unsigned.ipa
+      - name: Upload unsigned IPA + logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: greyframe-ios-unsigned
+          path: |
+            GREYFRAME-CRM-unsigned.ipa
+            build-sim.log
+            build-device.log
+          if-no-files-found: ignore
