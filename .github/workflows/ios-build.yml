@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-latest, macos-26, macos-15-intel]
+        runner: [macos-latest, macos-15, macos-14, macos-26, macos-15-intel]
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -56,4 +56,4 @@ jobs:
             build-device.log
           if-no-files-found: ignore
 
-# retry 2026-12-30 morning IST
+# retry 2026-12-30 morning IST, attempt 2 with macos-14/15 labels
