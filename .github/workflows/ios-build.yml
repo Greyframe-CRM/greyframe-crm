@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15-intel, macos-26, macos-latest, xcode-27]
+        runner: [macos-latest, macos-26, macos-15-intel]
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +38,13 @@ jobs:
           cp -R "$APP" Payload/
           zip -r GREYFRAME-CRM-unsigned.ipa Payload
           ls -la GREYFRAME-CRM-unsigned.ipa
+      - name: Error summary
+        if: always()
+        run: |
+          echo "=== simulator errors ==="
+          grep -E "error:" build-sim.log | head -n 100 || echo "none"
+          echo "=== device errors ==="
+          grep -E "error:" build-device.log | head -n 100 || echo "none"
       - name: Upload unsigned IPA + logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -49,4 +56,4 @@ jobs:
             build-device.log
           if-no-files-found: ignore
 
-# retry 2026-12-29 evening IST
+# retry 2026-12-30 morning IST
