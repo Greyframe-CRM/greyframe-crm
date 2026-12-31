@@ -7,11 +7,8 @@ on:
       - '.github/workflows/ios-build.yml'
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-latest, macos-15, macos-14, macos-26, macos-15-intel]
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Xcode version
@@ -49,11 +46,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: greyframe-ios-unsigned-${{ matrix.runner }}
+          name: greyframe-ios-unsigned
           path: |
             GREYFRAME-CRM-unsigned.ipa
             build-sim.log
             build-device.log
           if-no-files-found: ignore
 
-# retry 2026-12-30 morning IST, attempt 2 with macos-14/15 labels
+# retry 2026-12-31 morning IST, single macos-latest job
