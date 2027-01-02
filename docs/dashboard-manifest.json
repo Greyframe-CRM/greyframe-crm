@@ -1,5 +1,5 @@
 {
-  "versionCode": 52,
-  "versionName": "3.2.0",
-  "changelog": "Mobile app-like view: full-width phone layout, app bottom nav, header safe-area fix, sync edit fix."
+  "versionCode": 53,
+  "versionName": "3.2.1",
+  "changelog": "Album Jan 2027 entries fix: year band generic, repeat-client month dedupe, blank-count entries import."
 }
