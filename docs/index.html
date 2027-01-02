@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="manifest" href="manifest.webmanifest" />
 <meta name="theme-color" content="#050608" />
@@ -28,7 +28,7 @@
   --font:"Montserrat","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
 body{margin:0;background:var(--mist);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -1188,7 +1188,8 @@ function albumMonthMs(ms){ var d=new Date(safeDate(ms));
   return new Date(d.getFullYear(),d.getMonth(),1,12).getTime(); }
 function sanAlbum(o){ o=asObj(o);
   /* Month-only: date always 1st of month, no day stored/shown. */
-  return { id:safeStr(o.id)||uid(), date:albumMonthMs(o.date), person:safeStr(o.person),
+  return { id:safeStr(o.id)||uid(), date:albumMonthMs(o.date), givenBy:safeStr(o.givenBy),
+    givenByLabel:safeStr(o.givenByLabel), person:safeStr(o.person),
     functionName:safeStr(o.functionName),
     groupSheets:Math.max(0,Math.min(100000,safeInt(o.groupSheets))),
     soloSheets:Math.max(0,Math.min(100000,safeInt(o.soloSheets))),
@@ -1253,7 +1254,7 @@ var state={
       autoBackup:true,eventTypes:EVENT_PRESETS.slice(),packageCatalog:defaultCatalog(),updatedAt:0} },
   meta:{ lastSync:0, pendingSync:false, skippedConnect:false,
     deletedBookingIds:[], deletedExposingIds:[], deletedAlbumIds:[],
-    deletedAt:{}, lastGroupRate:80, lastSoloRate:80,
+    deletedAt:{}, lastGroupRate:80, lastSoloRate:80, albumGivenByLabel:'',
     oldTabsVersion:'', pullVersion:'', lastAutoBackupAt:0, lastAutoRestoreAt:0, deletedHashes:[],
     /* Delta baseline (Android parity): key -> hash of the record as
        last sheet-acknowledged. Only changed records upload; empty
@@ -1436,6 +1437,7 @@ function loadAll(){
     deletedAt:(m.deletedAt&&typeof m.deletedAt==='object'&&!Array.isArray(m.deletedAt))?m.deletedAt:{},
     lastGroupRate:safeMoney(m.lastGroupRate,80)>0?safeMoney(m.lastGroupRate,80):80,
     lastSoloRate:safeMoney(m.lastSoloRate,80)>0?safeMoney(m.lastSoloRate,80):80,
+    albumGivenByLabel:safeStr(m.albumGivenByLabel),
     oldTabsVersion:safeStr(m.oldTabsVersion), pullVersion:safeStr(m.pullVersion),
     lastAutoBackupAt:safeUpdatedAt(m.lastAutoBackupAt),
     lastAutoRestoreAt:safeUpdatedAt(m.lastAutoRestoreAt),
@@ -1580,7 +1582,7 @@ function syncLabel(){ if (!connected()) return 'Not connected';
     (state.meta.lastAckReason?' · '+state.meta.lastAckReason:'');
   if (state.meta.lastSync) return 'Synced ✓ '+fmtDateShort(state.meta.lastSync)+', '+fmtTime(state.meta.lastSync);
   return 'Connected'; }
-var DASH_VERSION='3.2.3', DASH_VERSION_CODE=55, dashUpdate=null;
+var DASH_VERSION='3.2.4', DASH_VERSION_CODE=56, dashUpdate=null;
 /* Album year force-heal + version-gate clear lives in loadAll()
    (forceHealAlbumYears), AFTER meta is restored from localStorage.
    It must never run here at parse time: loadAll() would overwrite
@@ -2027,7 +2029,7 @@ function albumListHtml(){
   var list=state.data.albumEditing.filter(function(a){
     if (f==='Paid'&&!a.paid) return false;
     if (f==='Not Paid'&&a.paid) return false;
-    return !q||(a.person+' '+a.functionName+' '+a.notes).toLowerCase().indexOf(q)>=0; });
+    return !q||((a.givenBy||'')+' '+a.person+' '+a.functionName+' '+a.notes).toLowerCase().indexOf(q)>=0; });
   if (!list.length) return '<div class="card">'+emptyState('Album work entries illa',
     'Add pannunga illa sync panni data kondu vaanga.',
     '<button class="btn primary" data-act="add-album">'+icon('plus')+'Add Album Work</button>')+'</div>';
@@ -2043,14 +2045,18 @@ function albumListHtml(){
     var ba=a===curK?0:(a>curK?1:2), bb=b===curK?0:(b>curK?1:2);
     if (ba!==bb) return ba-bb;
     return ba===2?(a<b?1:-1):(a<b?-1:1); });
+  var showGiven=list.some(function(a){return a.givenBy;})||!!state.meta.albumGivenByLabel;
+  var givenLabel=(list.filter(function(a){return a.givenByLabel;})[0]||{}).givenByLabel||
+    state.meta.albumGivenByLabel||'Yaar';
   var rows=order.map(function(k){ var rowsInMonth=groups[k];
     var tot=rowsInMonth.reduce(function(s,a){ return s+albumTotal(a); },0);
     var pen=rowsInMonth.reduce(function(s,a){ return s+albumPending(a); },0);
-    return '<tr class="month-band"><td colspan="7"><b>'+
+    return '<tr class="month-band"><td colspan="'+(showGiven?8:7)+'"><b>'+
       esc(fmtMonth(rowsInMonth[0].date))+'</b> <span class="muted">Total '+
       fmtMoney(tot)+' · Pending '+fmtMoney(pen)+'</span></td></tr>'+
     rowsInMonth.map(function(a){
-    return '<tr><td data-l="Person"><b>'+esc(a.person||'—')+'</b>'+
+    return '<tr>'+(showGiven?'<td data-l="'+esc(givenLabel)+'"><b>'+esc(a.givenBy||'—')+'</b></td>':'')+
+      '<td data-l="Person"><b>'+esc(a.person||'—')+'</b>'+
       (a.notes?'<span class="muted small" style="display:block">'+esc(a.notes)+'</span>':'')+'</td>'+
       '<td data-l="Function">'+esc(a.functionName||'—')+'</td>'+
       '<td data-l="Group" class="num">'+a.groupSheets+' × '+fmtMoney(albumGroupRate(a))+'</td>'+
@@ -2062,7 +2068,8 @@ function albumListHtml(){
       '<button class="icon-btn" data-act="edit-album" data-id="'+esc(a.id)+'" aria-label="Edit">'+icon('edit')+'</button> '+
       '<button class="icon-btn" data-act="del-album" data-id="'+esc(a.id)+'" aria-label="Delete">'+icon('trash')+'</button></td></tr>'; }).join('');
   }).join('');
-  return '<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Person</th>'+
+  return '<div class="card tbl-wrap"><table class="tbl"><thead><tr>'+
+    (showGiven?'<th>'+esc(givenLabel)+'</th>':'')+'<th>Person</th>'+
     '<th>Function</th><th class="num">Group</th><th class="num">Solo</th><th class="num">Final</th>'+
     '<th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
@@ -2726,6 +2733,10 @@ function exposingForm(existing){
   '<div class="modal-foot"><button type="button" class="btn" data-act="close-modal">Cancel</button>'+
   '<button type="submit" class="btn primary">'+icon('check')+'Save</button></div></form>');
 }
+function givenByOptions(){ var seen={},out=[];
+  state.data.albumEditing.forEach(function(a){ if(a.givenBy&&!seen[a.givenBy]){
+    seen[a.givenBy]=1; out.push('<option value="'+esc(a.givenBy)+'">'); } });
+  return out.join(''); }
 function albumForm(existing){
   var a=existing||sanAlbum({groupRate:state.meta.lastGroupRate,soloRate:state.meta.lastSoloRate,
     ratePerSheet:state.meta.lastGroupRate});
@@ -2733,6 +2744,9 @@ function albumForm(existing){
   '<form id="albumForm" data-id="'+esc(existing?a.id:'')+'">'+personDatalist('personList')+
   '<div class="form-grid">'+
   '<label class="f">Month<input name="date" type="month" required value="'+monthInputVal(a.date)+'"></label>'+
+  '<label class="f">'+esc(a.givenByLabel||state.meta.albumGivenByLabel||'Yaar')+
+  '<input name="givenBy" value="'+esc(a.givenBy||'')+'" list="givenByList"></label>'+
+  '<datalist id="givenByList">'+givenByOptions()+'</datalist>'+
   '<label class="f">Person<input name="person" value="'+esc(a.person)+'" list="personList"></label>'+
   '<label class="f full">Function<input name="functionName" value="'+esc(a.functionName)+'" placeholder="e.g. Arun Wedding"></label>'+
   '<label class="f">Group Sheets<input name="groupSheets" type="number" min="0" step="1" inputmode="numeric" value="'+(a.groupSheets||'')+'" data-album-calc></label>'+
@@ -3824,21 +3838,34 @@ function classifyImportTab(name,rows){
 /* Album layout: date column may be first, last, or absent (month
    bands then carry the date). Header labels win; else row pattern. */
 function albumLayout(rows){
-  var lay={date:-1,person:0,fn:1,group:2,solo:3,total:4,paid:5,width:6};
+  var lay={date:-1,givenBy:-1,givenByLabel:'',person:0,fn:1,group:2,solo:3,total:4,paid:5,width:6};
   (rows||[]).slice(0,15).forEach(function(r){
-    var cells=(r||[]).map(function(c){return String(c==null?'':c).trim().toLowerCase();});
+    var raw=(r||[]).map(function(c){return String(c==null?'':c).trim();});
+    var cells=raw.map(function(c){return c.toLowerCase();});
     var joined=cells.join(' ');
     if(!(/\bgroup\b/.test(joined)&&/\bsolo\b/.test(joined))&&
-       !(/\bperson\b/.test(joined)&&/\bfunction\b/.test(joined)))return;
+       !(/\bperson\b/.test(joined)&&/\bfunction\b/.test(joined))&&
+       !(/\bname\b/.test(joined)&&/\bfunction\b/.test(joined)))return;
+    var textCols=[];
     cells.forEach(function(c,i){
       if(/\bdate\b/.test(c))lay.date=i;
-      else if(/\bperson\b|\bname\b/.test(c))lay.person=i;
       else if(/\bfunction\b|\bevent\b/.test(c))lay.fn=i;
       else if(/\bgroup\b/.test(c))lay.group=i;
       else if(/\bsolo\b/.test(c))lay.solo=i;
       else if(/\btotal\b|\bamount\b/.test(c))lay.total=i;
       else if(/\bpaid\b/.test(c))lay.paid=i;
+      else if(c)textCols.push(i);
     });
+    /* Pre-Name dropdown column (user 2027-01-02: name-ku munnadi
+       dropdown include pannirukken, bookmark-la varala): two text
+       columns before Function = [dropdown][Name]; first is givenBy
+       (header kept exactly, e.g. Yaar), second is person/name.
+       One text column = person only, as before. */
+    var beforeFn=textCols.filter(function(i){return i<lay.fn;});
+    if(beforeFn.length>=2){
+      lay.givenBy=beforeFn[0]; lay.givenByLabel=raw[beforeFn[0]];
+      lay.person=beforeFn[1];
+    }else if(beforeFn.length===1){ lay.person=beforeFn[0]; }
     lay.width=Math.max(6,cells.length);
   });
   return lay; }
@@ -3983,6 +4010,8 @@ function importTabs(tabs){
       if (rowKind==='album'){
         var lay=albumRowLayout(albLay,cells);
         var person=cell(cells,lay.person), fn=cell(cells,lay.fn);
+        var givenBy=lay.givenBy>=0?cell(cells,lay.givenBy):'';
+        if(lay.givenByLabel)state.meta.albumGivenByLabel=lay.givenByLabel;
         if (!person&&!fn){ result.skipped++; return; }
         var group=Math.max(0,Math.min(100000,Math.trunc(sheetAmount(cell(cells,lay.group)))));
         var solo=Math.max(0,Math.min(100000,Math.trunc(sheetAmount(cell(cells,lay.solo)))));
@@ -4051,6 +4080,8 @@ function importTabs(tabs){
             if (albumTotal(exA)!==total){ exA.total=total;
               exA.totalOverridden=true; chA=true; }
             if (exA.paid!==paid){ exA.paid=paid; chA=true; }
+            if (lay.givenBy>=0&&exA.givenBy!==givenBy){ exA.givenBy=givenBy; chA=true; }
+            if (lay.givenByLabel&&exA.givenByLabel!==lay.givenByLabel)exA.givenByLabel=lay.givenByLabel;
             if (dateFix){ exA.date=sheetDate; chA=true; }
             exA.importHash=h;
           } else if (dateFix&&albumBandCtx!==null){
@@ -4066,7 +4097,7 @@ function importTabs(tabs){
         if (person&&person.toLowerCase()!=='own'&&
             state.data.albumPersons.indexOf(person)<0) state.data.albumPersons.push(person);
         var rate=(group+solo>0&&total>0)?total/(group+solo):80;
-        state.data.albumEditing.push(sanAlbum({id:gfid||undefined,date:sheetDate||Date.now(),person:person,
+        state.data.albumEditing.push(sanAlbum({id:gfid||undefined,date:sheetDate||Date.now(),givenBy:givenBy,givenByLabel:lay.givenByLabel||'',person:person,
           functionName:fn,groupSheets:group,soloSheets:solo,ratePerSheet:rate,
           groupRate:rate,soloRate:rate,total:total,totalOverridden:true,paid:paid,
           notes:reviewA?AMOUNT_REVIEW_NOTE:'',
@@ -4562,6 +4593,8 @@ document.addEventListener('submit',function(e){
     var aold=aid?findById(state.data.albumEditing,aid):null;
     var totalRaw=form.total.value.trim();
     var a=sanAlbum({id:aid||uid(),date:monthInputMs(form.date.value)||monthInputMs(monthInputVal(Date.now())),
+      givenBy:form.givenBy?form.givenBy.value.trim():(aold?aold.givenBy:''),
+      givenByLabel:aold?aold.givenByLabel:state.meta.albumGivenByLabel,
       person:form.person.value.trim(),functionName:form.functionName.value.trim(),
       groupSheets:safeInt(form.groupSheets.value),soloSheets:safeInt(form.soloSheets.value),
       groupRate:safeMoney(form.groupRate.value),soloRate:safeMoney(form.soloRate.value),
@@ -4575,6 +4608,9 @@ document.addEventListener('submit',function(e){
     toast('Album work saved ✓ Final '+fmtMoney(albumTotal(a)),'ok');
   }
 });
+/* Zoom lock (user 2027-01-02): wrong touch zoom aagudhu. */
+document.addEventListener('gesturestart',function(e){e.preventDefault();},{passive:false});
+document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});
 document.addEventListener('keydown',function(e){
   if (e.key==='Escape') closeModal(); });
 
