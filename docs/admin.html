@@ -728,7 +728,7 @@ window.addEventListener('beforeunload', function (e) {
 
 
 /* Fixed-hosting update banner (same manifest as dashboard) */
-var DASH_VERSION='3.2.4', DASH_VERSION_CODE=56, dashUpdate=null;
+var DASH_VERSION='3.2.5', DASH_VERSION_CODE=57, dashUpdate=null;
 function applyDashboardUpdate(){
   var go=function(){ location.replace(location.pathname+
     '?v='+(dashUpdate?dashUpdate.versionCode:Date.now())); };
