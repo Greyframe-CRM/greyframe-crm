@@ -196,6 +196,7 @@ td{border-bottom-color:rgba(150,162,180,.16)}
     border-color:rgba(255,255,255,.16) !important;box-shadow:none}
   .btn,input{background:rgba(0,0,0,.45) !important;border-color:rgba(255,255,255,.16) !important;color:#fff}
   .btn.primary{background:#e9ecf0 !important;color:#0a0a0c !important;border-color:transparent !important}
+html,body{overflow-x:clip;max-width:100%}.grid>*,.form-grid>*{min-width:0}img,table{max-width:100%}@media (max-width:640px){input,select,textarea{font-size:16px}.wrap{padding-top:calc(env(safe-area-inset-top,0px) + 20px)}}
 </style>
 </head>
 <body>
@@ -727,7 +728,7 @@ window.addEventListener('beforeunload', function (e) {
 
 
 /* Fixed-hosting update banner (same manifest as dashboard) */
-var DASH_VERSION='3.1.8', DASH_VERSION_CODE=50, dashUpdate=null;
+var DASH_VERSION='3.2.0', DASH_VERSION_CODE=52, dashUpdate=null;
 function applyDashboardUpdate(){
   var go=function(){ location.replace(location.pathname+
     '?v='+(dashUpdate?dashUpdate.versionCode:Date.now())); };
