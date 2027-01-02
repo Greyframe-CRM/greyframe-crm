@@ -1,5 +1,5 @@
 {
-  "versionCode": 51,
-  "versionName": "3.1.9",
-  "changelog": "Control Panel app-logo icon, Admin Panel system icon."
+  "versionCode": 52,
+  "versionName": "3.2.0",
+  "changelog": "Mobile app-like view: full-width phone layout, app bottom nav, header safe-area fix, sync edit fix."
 }
