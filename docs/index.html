@@ -1260,7 +1260,9 @@ var state={
        baseline = one full sync. oldTabWritePending = old-tab
        write-back not verified applied (never cleared on ok:true). */
     syncedHashes:{}, syncedExtrasHash:'', syncedTombstoneHash:'',
-    oldTabWritePending:false, oldWriteFullCatchUp:false },
+    oldTabWritePending:false, oldWriteFullCatchUp:false,
+    lastAckReason:'', lastAckError:'', lastAckKept:0,
+    lastAckUnapplied:0, lastScriptVersion:'' },
   gallery:[], webGallery:[], webGalleryAt:0, webGalleryLive:false, syncing:false, syncState:'idle', syncMsg:'', bizEditing:false,
   q:{bookings:'',exposing:'',album:''}, filter:{bookings:'All',exposing:'All',album:'All'},
   calCursor:null, calSelected:null
@@ -1444,7 +1446,12 @@ function loadAll(){
     syncedExtrasHash:safeStr(m.syncedExtrasHash),
     syncedTombstoneHash:safeStr(m.syncedTombstoneHash),
     oldTabWritePending:safeBool(m.oldTabWritePending),
-    oldWriteFullCatchUp:safeBool(m.oldWriteFullCatchUp) };
+    oldWriteFullCatchUp:safeBool(m.oldWriteFullCatchUp),
+    lastAckReason:safeStr(m.lastAckReason),
+    lastAckError:safeStr(m.lastAckError),
+    lastAckKept:safeInt(m.lastAckKept,0),
+    lastAckUnapplied:safeInt(m.lastAckUnapplied,0),
+    lastScriptVersion:safeStr(m.lastScriptVersion) };
   var g=readJson('gf_dash_gallery',[]);
   state.gallery=asArr(g).map(function(x){ x=asObj(x); return {id:safeStr(x.id)||uid(),
     name:safeStr(x.name), dataUrl:safeStr(x.dataUrl), addedAt:safeUpdatedAt(x.addedAt)}; })
@@ -1569,10 +1576,11 @@ function pendingBadge(view){ var n=0;
 function syncLabel(){ if (!connected()) return 'Not connected';
   if (state.syncState==='busy') return state.syncMsg||'Syncing…';
   if (state.syncState==='err') return 'Sync error — check Control Panel';
-  if (state.syncState==='pending') return 'Pending sync';
+  if (state.syncState==='pending') return 'Pending sync'+
+    (state.meta.lastAckReason?' · '+state.meta.lastAckReason:'');
   if (state.meta.lastSync) return 'Synced ✓ '+fmtDateShort(state.meta.lastSync)+', '+fmtTime(state.meta.lastSync);
   return 'Connected'; }
-var DASH_VERSION='3.2.1', DASH_VERSION_CODE=53, dashUpdate=null;
+var DASH_VERSION='3.2.2', DASH_VERSION_CODE=54, dashUpdate=null;
 /* Album year force-heal + version-gate clear lives in loadAll()
    (forceHealAlbumYears), AFTER meta is restored from localStorage.
    It must never run here at parse time: loadAll() would overwrite
@@ -2768,22 +2776,44 @@ function oldTabWriteAllowed(){
   return scriptVersionAtLeast(lastScriptVersion,'3.0.9'); }
 /* Pure ack evaluation (Android SyncAck parity, contract-tested):
    ok:true alone never means Synced. */
-function syncAckEvaluate(res,aggregatedKept){
+function syncAckEvaluate(res,aggregatedKept,sentIds,aggregatedUnapplied){
   res=asObj(res); var ack=asObj(res.ack);
-  var kept=Math.max((aggregatedKept||[]).length,
-    Array.isArray(ack.keptIds)?ack.keptIds.length:0,
-    safeInt(res.keptSheetRows,0));
+  /* Android SyncAck parity (2027-01-02 Pending-forever fix):
+     kept = kept SENT RECORDS only. keptSheetRows also counts
+     tombstones kept by a newer edit (resolved conflict) and
+     counting it kept dashboard Pending forever. Unapplied sent
+     records likewise block verified and must stay unmarked. */
+  var sent=sentIds||null;
+  function sentOnly(ids){ ids=Array.isArray(ids)?ids:[];
+    return sent?ids.filter(function(id){ return sent.indexOf(id)>=0; }):ids; }
+  var keptIds=sentOnly((aggregatedKept&&aggregatedKept.length)?
+    aggregatedKept:ack.keptIds);
+  var unappliedIds=sentOnly((aggregatedUnapplied&&
+    aggregatedUnapplied.length)?aggregatedUnapplied:ack.unappliedIds);
+  var kept=keptIds.length, unapplied=unappliedIds.length;
   var oldError=!!(res.oldTabsError||res.oldSheetAuthorityError);
-  if (!scriptVersionAtLeast(safeStr(res.scriptVersion)||lastScriptVersion,'3.0.9')||
-      !res.ack){
+  var scriptVer=safeStr(res.scriptVersion)||lastScriptVersion;
+  if (!scriptVersionAtLeast(scriptVer,'3.0.9')||!res.ack){
     return {verified:false,gfVerified:kept===0&&!oldError,
-      redeployNeeded:true,retryable:false,reason:'old-script-no-ack'}; }
-  var verified=!!ack.writeVerified&&!!ack.oldWriteAttempted&&
-    !ack.oldWriteSkipped&&kept===0&&!oldError;
-  var reason=verified?'ok':(safeStr(ack.reason)||'unverified');
-  return {verified:verified,gfVerified:kept===0,redeployNeeded:false,
-    retryable:!verified&&(reason==='old-tabs-changed-since-pull'||
-      reason==='kept-sheet-rows'),reason:reason};
+      redeployNeeded:true,retryable:false,reason:'old-script-no-ack',
+      keptIds:keptIds,unappliedIds:unappliedIds}; }
+  var ackReason=safeStr(ack.reason)||'unverified';
+  var tombstoneKeptOnly=ackReason==='kept-sheet-rows'&&
+    kept===0&&unapplied===0;
+  var verified=(!!ack.writeVerified||tombstoneKeptOnly)&&
+    !!ack.oldWriteAttempted&&!ack.oldWriteSkipped&&
+    kept===0&&unapplied===0&&!oldError;
+  var oldTabsErrorOldScript=!verified&&
+    (ackReason==='old-tabs-error'||oldError)&&
+    !scriptVersionAtLeast(scriptVer,'3.1.1');
+  return {verified:verified,gfVerified:kept===0,
+    redeployNeeded:oldTabsErrorOldScript,
+    retryable:!verified&&!oldTabsErrorOldScript&&
+      (ackReason==='old-tabs-changed-since-pull'||
+       ackReason==='kept-sheet-rows'||ackReason==='row-not-found'||
+       ackReason==='old-tabs-error'),
+    reason:verified?'ok':ackReason,
+    keptIds:keptIds,unappliedIds:unappliedIds};
 }
 function api(action, extra){
   if (!connected()) return Promise.reject(new Error('Connect pannunga first — URL + token illa.'));
@@ -3057,7 +3087,11 @@ function sendSheetsBatch(batch,records,isFinal,attempt,ackSink){
       (Array.isArray(ack.appliedIds)?ack.appliedIds:[]).forEach(function(id){
         if (ackSink.applied.indexOf(id)<0) ackSink.applied.push(id); });
       (Array.isArray(ack.keptIds)?ack.keptIds:[]).forEach(function(id){
-        if (ackSink.kept.indexOf(id)<0) ackSink.kept.push(id); }); }
+        if (ackSink.kept.indexOf(id)<0) ackSink.kept.push(id); });
+      (Array.isArray(ack.unappliedIds)?ack.unappliedIds:[])
+        .forEach(function(id){
+          if (ackSink.unapplied.indexOf(id)<0)
+            ackSink.unapplied.push(id); }); }
     return res;
   }).catch(function(err){
     if (!sheetsTransientError(err)) throw err;
@@ -3096,7 +3130,7 @@ function pushSheetsChunked(onProgress,allowOldWrite,forceOldWrite,deltaOnly){
   if (plan.fullSync&&state.meta.oldWriteFullCatchUp){
     state.meta.oldWriteFullCatchUp=false; persist(); }
   var batches=plan.batches, finalRes=null;
-  var ackSink={applied:[],kept:[]}, aggregatedKept=ackSink.kept,
+  var ackSink={applied:[],kept:[],unapplied:[]}, aggregatedKept=ackSink.kept,
       chain=Promise.resolve();
   batches.forEach(function(batch){
     chain=chain.then(function(){
@@ -3108,11 +3142,28 @@ function pushSheetsChunked(onProgress,allowOldWrite,forceOldWrite,deltaOnly){
             ack.keptIds.forEach(function(id){
               if (aggregatedKept.indexOf(id)<0) aggregatedKept.push(id); });
           if (batch.isFinal){ finalRes=res;
-            var ev=syncAckEvaluate(res,aggregatedKept);
+            var sentIdList=Object.keys(plan.sentKeyIds).map(
+              function(k){ return plan.sentKeyIds[k]; });
+            var ev=syncAckEvaluate(res,aggregatedKept,sentIdList,
+              ackSink.unapplied);
             finalRes._ackVerified=ev.verified;
             finalRes._ackReason=ev.reason;
             finalRes._ackRetryable=ev.retryable;
             finalRes._redeployNeeded=ev.redeployNeeded;
+            finalRes._ackKeptIds=ev.keptIds;
+            finalRes._ackUnappliedIds=ev.unappliedIds;
+            finalRes._scriptVersion=safeStr(res.scriptVersion)||
+              lastScriptVersion;
+            var ackErrs=Array.isArray(ack.errors)?ack.errors:[];
+            finalRes._ackErrorDetail=String(
+              (ackErrs[0]&&ackErrs[0].error)||res.oldTabsError||
+              res.oldSheetAuthorityError||'').slice(0,300);
+            state.meta.lastAckReason=ev.verified?'':ev.reason;
+            state.meta.lastAckError=ev.verified?'':
+              finalRes._ackErrorDetail;
+            state.meta.lastAckKept=ev.keptIds.length;
+            state.meta.lastAckUnapplied=ev.unappliedIds.length;
+            state.meta.lastScriptVersion=finalRes._scriptVersion;
             finalRes._deltaRecords=Object.keys(plan.sentHashes).length;
             finalRes._fullSync=plan.fullSync;
             if (!batch.allowOldWrite||ev.redeployNeeded)
@@ -3121,6 +3172,13 @@ function pushSheetsChunked(onProgress,allowOldWrite,forceOldWrite,deltaOnly){
                alone never does: an unwritten edit stays unmarked
                and re-uploads instead of being lost. */
             if (ev.verified){
+              /* Tombstone kept by newer edit: delete lost, clear
+                 it so record resurrects on pull, not re-kept. */
+              aggregatedKept.forEach(function(id){
+                if (sentIdList.indexOf(id)<0){
+                  clearTombstone(state.meta.deletedBookingIds,id);
+                  clearTombstone(state.meta.deletedExposingIds,id);
+                  clearTombstone(state.meta.deletedAlbumIds,id); } });
               markDeltaSynced(plan.sentHashes,plan.extrasHash,
                 plan.tombstoneHash);
               state.meta.oldTabWritePending=false;
@@ -3157,10 +3215,17 @@ function pushSheetsChunked(onProgress,allowOldWrite,forceOldWrite,deltaOnly){
               Object.keys(plan.sentHashes).forEach(function(k){
                 var id=plan.sentKeyIds[k];
                 if (aggregatedKept.indexOf(id)>=0) return;
+                if (ev.unappliedIds.indexOf(id)>=0) return;
                 if (ev.gfVerified||appliedIds.indexOf(id)>=0)
                   applied[k]=plan.sentHashes[k]; });
-              if (Object.keys(applied).length)
-                markDeltaSynced(applied,null,null);
+              /* Extras/tombstones processed by final batch even
+                 when old-tab write unverified; leaving unmarked
+                 made every plan non-noop (Pending forever). */
+              var ackOldError=!!(res.oldTabsError||
+                res.oldSheetAuthorityError);
+              markDeltaSynced(applied,
+                ackOldError?null:plan.extrasHash,
+                ackOldError?null:plan.tombstoneHash);
               state.meta.oldTabWritePending=true; persist();
             } } });
     });
@@ -3170,7 +3235,8 @@ function pushSheetsChunked(onProgress,allowOldWrite,forceOldWrite,deltaOnly){
 /* Two-way merge, mirroring Android pullMerge: newer updatedAt wins;
    sheet edits also win when local untouched since last sync.
    Local-only fields (checklist, package items, photos…) preserved. */
-function pullMerge(res){
+function pullMerge(res,forceIds){
+  var forceSet={}; (forceIds||[]).forEach(function(id){ forceSet[id]=1; });
   var added=0,updated=0,deleted=0,lastSync=state.meta.lastSync;
   if (safeStr(asObj(res).pullVersion))
     state.meta.pullVersion=safeStr(res.pullVersion);
@@ -3240,10 +3306,10 @@ function pullMerge(res){
     if (!Array.isArray(o.team)) inc.team=local.team;
     inc.payments.forEach(function(p){ if (!p.mode){ var m=local.payments.filter(
       function(x){ return x.id===p.id; })[0]; if (m) p.mode=m.mode; } });
-    var pendingLocalB=state.meta.pendingSync&&local.updatedAt>lastSync&&
+    var pendingLocalB=!forceSet[id]&&state.meta.pendingSync&&local.updatedAt>lastSync&&
       inc.updatedAt<=local.updatedAt;
     if (inc.clientName && differB(inc,local) && !pendingLocalB &&
-        (inc.updatedAt>local.updatedAt || local.updatedAt<=lastSync)){
+        (forceSet[id]||inc.updatedAt>local.updatedAt || local.updatedAt<=lastSync)){
       inc.updatedAt=Math.max(inc.updatedAt,local.updatedAt,Date.now());
       state.data.bookings[idx]=inc; updated++;
       markDeltaSynced({[deltaRecordKey('bookings',
@@ -3272,10 +3338,10 @@ function pullMerge(res){
       inc.name!==local.name||inc.location!==local.location||
       inc.category!==local.category||inc.amount!==local.amount||
       inc.balanceAmount!==local.balanceAmount||inc.paid!==local.paid||inc.notes!==local.notes;
-    var pendingLocalX=state.meta.pendingSync&&local.updatedAt>lastSync&&
+    var pendingLocalX=!forceSet[id]&&state.meta.pendingSync&&local.updatedAt>lastSync&&
       inc.updatedAt<=local.updatedAt;
     if (inc.name && differ && !pendingLocalX &&
-        (inc.updatedAt>local.updatedAt||local.updatedAt<=lastSync)){
+        (forceSet[id]||inc.updatedAt>local.updatedAt||local.updatedAt<=lastSync)){
       inc.updatedAt=Math.max(inc.updatedAt,local.updatedAt,Date.now());
       state.data.exposing[idx]=inc; updated++;
       markDeltaSynced({[deltaRecordKey('exposing',
@@ -3304,10 +3370,10 @@ function pullMerge(res){
       inc.soloSheets!==local.soloSheets||albumGroupRate(inc)!==albumGroupRate(local)||
       albumSoloRate(inc)!==albumSoloRate(local)||albumTotal(inc)!==albumTotal(local)||
       inc.paid!==local.paid||inc.notes!==local.notes;
-    var pendingLocalA=state.meta.pendingSync&&local.updatedAt>lastSync&&
+    var pendingLocalA=!forceSet[id]&&state.meta.pendingSync&&local.updatedAt>lastSync&&
       inc.updatedAt<=local.updatedAt;
     if ((inc.person||inc.functionName) && differ && !pendingLocalA &&
-        (inc.updatedAt>local.updatedAt||local.updatedAt<=lastSync)){
+        (forceSet[id]||inc.updatedAt>local.updatedAt||local.updatedAt<=lastSync)){
       inc.updatedAt=Math.max(inc.updatedAt,local.updatedAt,Date.now());
       state.data.albumEditing[idx]=inc; updated++;
       markDeltaSynced({[deltaRecordKey('albumEditing',
@@ -3428,6 +3494,11 @@ function syncNow(manual){
             state.meta.oldTabsVersion=safeStr(res.oldTabsVersion);
           r.ackVerified=!!res._ackVerified;
           r.ackReason=res._ackReason||'';
+          r.ackErrorDetail=res._ackErrorDetail||'';
+          r.ackKept=(res._ackKeptIds||[]).length;
+          r.ackUnapplied=(res._ackUnappliedIds||[]).length;
+          r.scriptVersion=res._scriptVersion||'';
+          r.redeployNeeded=!!res._redeployNeeded;
           /* Stale/kept ack: import returned fresh rows (pending
              local edits protected), retry ONCE with forceOldWrite.
              Imported echo alone never keeps pending (loop guard). */
@@ -3437,7 +3508,21 @@ function syncNow(manual){
               r.added+=r2.added; r.oldAdded=(r.oldAdded||0)+(r2.oldAdded||0);
             }
             persist();
-            return attemptPush(true);
+            /* Kept records: sheet copy newer/equal, local edit
+               lost LWW but pullMerge protects pending edits, so
+               push-kept -> pending -> push-kept deadlocked.
+               Pull GF + force sheet-wins for kept ids, then the
+               converged re-push acks (Android parity). */
+            var keptIds=res._ackKeptIds||[];
+            if (!keptIds.length) return attemptPush(true);
+            return api('pull',{includeOldTabs:true,
+              knownOldTabsVersion:state.meta.oldTabsVersion||'',
+              spreadsheetId:parseSpreadsheetId(
+                state.config.importSheetId)})
+              .then(function(pres){
+                try{ pullMerge(pres,keptIds); }catch(e){}
+                persist(); return attemptPush(true); })
+              .catch(function(){ return attemptPush(true); });
           }
           if (Array.isArray(res.oldTabs)&&res.oldTabs.length&&
               r.ackVerified){
@@ -3470,7 +3555,13 @@ function syncNow(manual){
       persist(); setSync(state.meta.pendingSync?'pending':'ok'); refresh();
       scheduleAutoBackup();
       if (manual) toast((r.ackVerified?'Two-way sync complete \u2713':
-          'Sheet-la innum confirm aagala (pending)')+
+          'Sheet-la innum confirm aagala (pending)'+
+          (r.ackReason?'\nReason: '+r.ackReason:'')+
+          (r.ackKept||r.ackUnapplied?' · kept '+(r.ackKept||0)+
+            ', unapplied '+(r.ackUnapplied||0):'')+
+          (r.ackErrorDetail?'\nError: '+r.ackErrorDetail:'')+
+          (r.scriptVersion?'\nScript: '+r.scriptVersion:'')+
+          (r.redeployNeeded?'\nCode.gs redeploy thevai (3.1.1)':'') )+
         '\nSheet \u2192 Dashboard: '+r.added+' new, '+
         r.updated+' updated, '+r.deleted+' deleted.'+
         (r.oldAdded?'\nPazhaya sheet-la irundhu '+r.oldAdded+' pudhu row auto-import aachu.':'')+
