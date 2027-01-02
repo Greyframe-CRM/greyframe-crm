@@ -846,7 +846,7 @@ a.nav-item:hover{color:var(--mist)}
       left:10px;right:10px;margin:0;
       bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:6px 4px}
     .bottomnav button{min-width:0;min-height:54px;padding:7px 1px;gap:3px;
-      font-size:.58rem;letter-spacing:.02em;text-transform:none;font-weight:600}
+      font-size:.54rem;letter-spacing:0;text-transform:none;font-weight:600}
     .bottomnav button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #dash-update-banner{position:fixed !important;left:12px;right:12px;z-index:45;
       bottom:calc(92px + env(safe-area-inset-bottom,0px));margin:0 !important}
@@ -1567,7 +1567,7 @@ var NAV=[ ['dashboard','Dashboard','home'], ['bookings','Bookings','book'],
   ['gallery','Gallery','album'], ['settings','Control Panel','applogo'] ];
 var BOTTOM_NAV=[ ['dashboard','Today','home'], ['bookings','Bookings','book'],
   ['calendar','Calendar','cal'], ['reserve','Enquiries','reserve'],
-  ['album','Production','album'], ['more','More','more'] ];
+  ['album','Album Work','album'], ['more','More','more'] ];
 function pendingBadge(view){ var n=0;
   if (view==='exposing') n=state.data.exposing.filter(function(x){ return exposingPending(x)>0; }).length;
   if (view==='album') n=state.data.albumEditing.filter(function(a){ return albumPending(a)>0; }).length;
@@ -1580,7 +1580,7 @@ function syncLabel(){ if (!connected()) return 'Not connected';
     (state.meta.lastAckReason?' · '+state.meta.lastAckReason:'');
   if (state.meta.lastSync) return 'Synced ✓ '+fmtDateShort(state.meta.lastSync)+', '+fmtTime(state.meta.lastSync);
   return 'Connected'; }
-var DASH_VERSION='3.2.2', DASH_VERSION_CODE=54, dashUpdate=null;
+var DASH_VERSION='3.2.3', DASH_VERSION_CODE=55, dashUpdate=null;
 /* Album year force-heal + version-gate clear lives in loadAll()
    (forceHealAlbumYears), AFTER meta is restored from localStorage.
    It must never run here at parse time: loadAll() would overwrite
@@ -2452,7 +2452,7 @@ function renderConnect(){
     '</div></div>';
 }
 function viewMore(){ /* mobile More sheet */
-  var items=[['exposing','Exposing','camera'],['album','Album Work','album'],
+  var items=[['exposing','Exposing','camera'],['album','Production','album'],
     ['payments','Payments','wallet'],
     ['reports','Reports','chart'],['gallery','Gallery','album'],
     ['reserve','Reserve Date','reserve'],['settings','Control Panel','applogo']];
