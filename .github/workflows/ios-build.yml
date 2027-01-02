@@ -53,4 +53,4 @@ jobs:
             build-device.log
           if-no-files-found: ignore
 
-# retry 2026-12-31 morning IST, single macos-latest job
+# retry 2027-01-02 morning IST, single macos-latest job
