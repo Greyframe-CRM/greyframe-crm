@@ -1,6 +1,6 @@
 {
-  "versionCode": 50,
-  "versionName": "3.1.8",
-  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.1.8/GREYFRAME-CRM-debug.apk",
-  "changelog": "old-tabs-error fix: actual error detail + script version status-la theriyum, editedIds/writeBackIds delta fix. Code.gs 3.1.1 oru vaati redeploy pannanum (TOKEN appadiye, URL maaraadhu), apram Sync Now."
+  "versionCode": 51,
+  "versionName": "3.1.9",
+  "apkUrl": "https://github.com/Greyframe-CRM/greyframe-crm/releases/download/v3.1.9/GREYFRAME-CRM-debug.apk",
+  "changelog": "Album Jan 2027 entries fix: 2027 year band + JAN entries theriyum, repeat client month dedupe, blank-count entry import. Code.gs redeploy thevai illa."
 }
