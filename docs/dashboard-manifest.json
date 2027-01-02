@@ -1,5 +1,5 @@
 {
-  "versionCode": 53,
-  "versionName": "3.2.1",
-  "changelog": "Album Jan 2027 entries fix: year band generic, repeat-client month dedupe, blank-count entries import."
+  "versionCode": 54,
+  "versionName": "3.2.2",
+  "changelog": "Pending sync fix: kept/tombstone ack correct-a clear aagum, error reason theriyum."
 }
