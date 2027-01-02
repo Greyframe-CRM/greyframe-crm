@@ -3873,9 +3873,9 @@ function albumRowLayout(lay,cells){
   if(lay.date>=0)return lay;
   var num=function(v){return /^[\d,]+(\.\d+)?$/.test((v||'').trim());};
   if(sheetParseDate(cells[0]||'')&&cells.length>=6&&num(cells[3])&&num(cells[4]))
-    return {date:0,person:1,fn:2,group:3,solo:4,total:5,paid:6,width:7};
+    return {date:0,givenBy:-1,givenByLabel:'',person:1,fn:2,group:3,solo:4,total:5,paid:6,width:7};
   for(var i=6;i<cells.length;i++)if(sheetParseDate(cells[i]||''))
-    return {date:i,person:0,fn:1,group:2,solo:3,total:4,paid:5,width:i+1};
+    return {date:i,givenBy:lay.givenBy,givenByLabel:lay.givenByLabel,person:lay.person,fn:lay.fn,group:lay.group,solo:lay.solo,total:lay.total,paid:lay.paid,width:i+1};
   return lay; }
 function bandDate(cellText,lastDate){
   var ym=String(cellText||'').trim().match(/^(\d{4})\s+([A-Za-z]+)$/);
