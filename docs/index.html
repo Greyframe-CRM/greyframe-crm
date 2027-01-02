@@ -817,6 +817,94 @@ a.nav-item:hover{color:var(--mist)}
   .hero-strip figcaption{position:absolute;left:14px;bottom:14px;z-index:2;width:fit-content;
     max-width:calc(100% - 28px);padding:6px 11px;border-radius:999px;background:rgba(0,0,0,.55);
     font-size:.62rem;letter-spacing:.18em;line-height:1.35;white-space:nowrap}
+
+  /* ===== v3.2.0 mobile app-like (phone = app, not shrunk desktop) =====
+     Live bug 2027-01-02: content column ~75% width, black gap right,
+     bottom nav wider than content, header behind status bar. Cause:
+     an element forcing ~520px min-content width + fixed bars sized to
+     that wider layout viewport. Fix: nothing may exceed the phone
+     width; every grid child can shrink; bars fit the screen. */
+  html,body{overflow-x:clip;max-width:100%}
+  .grid>*,.flow>*,.hero-strip>*,.gallery-grid>*,.form-grid>*,.dyn-row>*{min-width:0}
+  .card,.notice,.hero,.modal{min-width:0;max-width:100%}
+  .row-item .grow{min-width:0}
+  img,table{max-width:100%}
+  .cal-day.today{background:#e9ecf0 !important;color:#0a0a0c !important}
+  .cal-day.today .dot{background:#0a0a0c}
+  @media (max-width:860px){
+    .app{display:block;width:100%;padding:0}
+    .main-wrap{width:100%;min-width:0}
+    .main{width:100%;max-width:none;margin:0;
+      padding:calc(env(safe-area-inset-top,0px) + 86px) 14px
+        calc(106px + env(safe-area-inset-bottom,0px))}
+    .topbar{top:calc(env(safe-area-inset-top,0px) + 8px);left:12px;right:12px;
+      margin:0;height:58px;padding:8px 10px 8px 18px;border-radius:999px}
+    .topbar .logo{font-size:1.02rem;letter-spacing:.14em}
+    .topbar .icon-btn{width:42px;height:42px;flex:none}
+    .topbar-add{background:#e9ecf0 !important;color:#0a0a0c !important;border-color:transparent !important}
+    .bottomnav{grid-template-columns:repeat(6,minmax(0,1fr));
+      left:10px;right:10px;margin:0;
+      bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:6px 4px}
+    .bottomnav button{min-width:0;min-height:54px;padding:7px 1px;gap:3px;
+      font-size:.58rem;letter-spacing:.02em;text-transform:none;font-weight:600}
+    .bottomnav button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #dash-update-banner{position:fixed !important;left:12px;right:12px;z-index:45;
+      bottom:calc(92px + env(safe-area-inset-bottom,0px));margin:0 !important}
+    .hero{display:none} /* app-like Today: stats/today first, no marketing hero on phone */
+    .hero h2{font-size:2rem;line-height:1.12}
+    .hero .hero-sub{font-size:.94rem}
+    .hero-actions .btn{flex:1 1 auto}
+    .hero-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .hero-strip figcaption{font-size:.55rem;letter-spacing:.12em;
+      max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
+    .flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .flow div{padding:18px}
+    .view-head{margin-bottom:20px;gap:12px}
+    .view-head h1{font-size:1.75rem}
+    .view-head .sub{font-size:.9rem}
+    .head-actions{width:100%}
+    .head-actions .btn{flex:1 1 0;padding:12px 10px;letter-spacing:.04em}
+    .grid{gap:14px}
+    .grid.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .card,.flow,.notice,.connect-card{padding:19px;border-radius:24px}
+    .card h3{font-size:1.22rem;flex-wrap:wrap}
+    .stat .label{letter-spacing:.14em;font-size:.62rem}
+    .stat .value{font-size:1.42rem;overflow-wrap:anywhere}
+    .row-item{gap:10px;padding:14px 0;flex-wrap:wrap}
+    .row-item>.badge{flex:none}
+    .row-item .title,.row-item .meta{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+    .row-item .amt{font-size:1rem}
+    .badge{padding:4px 9px;font-size:.68rem}
+    .toolbar{gap:10px}
+    .search{flex:1 1 100%;min-width:0}
+    .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;
+      -webkit-overflow-scrolling:touch;scrollbar-width:none}
+    .chips::-webkit-scrollbar{display:none}
+    .chip{flex:none;padding:9px 16px}
+    .btn{letter-spacing:.05em;padding:12px 18px}
+    input,select,textarea{font-size:16px}
+    .form-grid{grid-template-columns:minmax(0,1fr)}
+    .dyn-row.pay,.dyn-row.team{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .pkg-item{grid-template-columns:auto minmax(0,1fr) 96px;padding:12px;gap:10px}
+    .kv{grid-template-columns:104px minmax(0,1fr);gap:10px 12px}
+    .bar-row{grid-template-columns:84px minmax(0,1fr) 74px;gap:9px}
+    .cal-day{min-height:52px;padding:6px}
+    .cal-day .dnum{font-size:1rem}
+    .cal-dow{letter-spacing:.08em;font-size:.62rem}
+    .gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .tbl td{flex-wrap:wrap}
+    .tbl td>*{min-width:0;overflow-wrap:anywhere}
+    .modal-back{padding:calc(env(safe-area-inset-top,0px) + 14px) 10px 14px}
+    .modal{padding:22px 18px;border-radius:26px}
+    .modal-head h2{font-size:1.4rem}
+    .modal-foot .btn{flex:1 1 auto}
+    .connect-hero{padding:calc(env(safe-area-inset-top,0px) + 36px) 22px 26px}
+    .connect-hero h2{font-size:2.1rem}
+    .connect-side{padding:24px 16px calc(40px + env(safe-area-inset-bottom,0px))}
+    .connect-card{padding:26px 20px}
+    #toasts{left:14px;right:14px;max-width:none;
+      bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  }
 </style>
 </head>
 <body>
@@ -1449,8 +1537,9 @@ var NAV=[ ['dashboard','Dashboard','home'], ['bookings','Bookings','book'],
   ['album','Album Work','album'], ['payments','Payments','wallet'],
   ['calendar','Calendar','cal'], ['reports','Reports','chart'],
   ['gallery','Gallery','album'], ['settings','Control Panel','applogo'] ];
-var BOTTOM_NAV=[ ['dashboard','Home','home'], ['bookings','Bookings','book'],
-  ['exposing','Exposing','camera'], ['album','Album','album'], ['more','More','more'] ];
+var BOTTOM_NAV=[ ['dashboard','Today','home'], ['bookings','Bookings','book'],
+  ['calendar','Calendar','cal'], ['reserve','Enquiries','reserve'],
+  ['album','Production','album'], ['more','More','more'] ];
 function pendingBadge(view){ var n=0;
   if (view==='exposing') n=state.data.exposing.filter(function(x){ return exposingPending(x)>0; }).length;
   if (view==='album') n=state.data.albumEditing.filter(function(a){ return albumPending(a)>0; }).length;
@@ -1462,7 +1551,7 @@ function syncLabel(){ if (!connected()) return 'Not connected';
   if (state.syncState==='pending') return 'Pending sync';
   if (state.meta.lastSync) return 'Synced ✓ '+fmtDateShort(state.meta.lastSync)+', '+fmtTime(state.meta.lastSync);
   return 'Connected'; }
-var DASH_VERSION='3.1.9', DASH_VERSION_CODE=51, dashUpdate=null;
+var DASH_VERSION='3.2.0', DASH_VERSION_CODE=52, dashUpdate=null;
 /* Album year force-heal + version-gate clear lives in loadAll()
    (forceHealAlbumYears), AFTER meta is restored from localStorage.
    It must never run here at parse time: loadAll() would overwrite
@@ -1606,7 +1695,7 @@ function renderShell(){
   var nav=NAV.map(function(n){ return '<button class="nav-item'+(state.view===n[0]?' active':'')+
     '" data-act="nav" data-view="'+n[0]+'">'+icon(n[2])+esc(n[1])+pendingBadge(n[0])+'</button>'; }).join('');
   var bottom=BOTTOM_NAV.map(function(n){ return '<button class="'+
-    ((state.view===n[0]||(n[0]==='more'&&['payments','calendar','reports','gallery','reserve','settings'].indexOf(state.view)>=0))?'active':'')+
+    ((state.view===n[0]||(n[0]==='more'&&['exposing','payments','reports','gallery','settings'].indexOf(state.view)>=0))?'active':'')+
     '" data-act="nav" data-view="'+n[0]+'">'+icon(n[2])+'<span>'+esc(n[1])+'</span></button>'; }).join('');
   $('#root').innerHTML=
     '<div class="app"><aside class="sidebar"><div class="brand">'+logoHtml(true)+'</div>'+nav+
@@ -1617,8 +1706,8 @@ function renderShell(){
     '</div></aside>'+
     '<div class="topbar">'+logoHtml(false)+'<span class="spacer"></span>'+
     '<span class="sync-dot"></span>'+
-    '<button class="btn sm primary" data-act="nav" data-view="reserve">Reserve</button>'+
-    '<button class="icon-btn" data-act="sync-now" aria-label="Sync now">'+icon('sync')+'</button></div>'+
+    '<button class="icon-btn" data-act="nav" data-view="bookings" aria-label="Search bookings">'+icon('search')+'</button>'+
+    '<button class="icon-btn topbar-add" data-act="add-booking" aria-label="New booking">'+icon('plus')+'</button></div>'+
     '<div class="main-wrap"><header class="masthead"><div><p class="m-brand">GREYFRAME<span style="color:var(--silver2)">.in</span></p>'+
     '<p class="m-tag">Turning Moments into Timeless Memories</p></div><span class="spacer"></span>'+
     '<span class="version-line" title="Dashboard version"></span>'+
@@ -2333,9 +2422,9 @@ function renderConnect(){
     '</div></div>';
 }
 function viewMore(){ /* mobile More sheet */
-  var items=[['reserve','Reserve Date','reserve'],['payments','Payments','wallet'],
-    ['calendar','Calendar','cal'],['reports','Reports','chart'],
-    ['gallery','Gallery','album'],['settings','Control Panel','applogo']];
+  var items=[['exposing','Exposing','camera'],['payments','Payments','wallet'],
+    ['reports','Reports','chart'],['gallery','Gallery','album'],
+    ['reserve','Reserve Date','reserve'],['settings','Control Panel','applogo']];
   openModal('<div class="modal-head"><h2>More</h2>'+
     '<button class="icon-btn" data-act="close-modal" aria-label="Close">'+icon('x')+'</button></div>'+
     '<div class="grid" style="gap:8px">'+items.map(function(n){
@@ -2719,11 +2808,10 @@ function buildPushPayload(action){
   /* Explicit edited ids (updated since last verified sync) for
      server authority protection — full-push sends every record,
      but only these are pending edits that must win over sheet. */
-  var editedIds=[], importedIds=state._lastImportedIds||[];
+  var editedIds=[];
   [state.data.bookings,state.data.exposing,state.data.albumEditing]
     .forEach(function(list){ list.forEach(function(r){
-      if (r&&r.id&&r.updatedAt>state.meta.lastSync&&
-          importedIds.indexOf(r.id)<0) editedIds.push(r.id); }); });
+      if (r&&r.id&&r.updatedAt>state.meta.lastSync) editedIds.push(r.id); }); });
   return { action:action, generatedAt:new Date().toISOString(),
     editedIds:editedIds,
     deletedIds:state.meta.deletedBookingIds.slice(),
@@ -2791,6 +2879,7 @@ function sheetsBatchPayload(full,records,isFirst,isFinal,idx,total,allowOldWrite
   }
   if (isFinal){
     body.editedIds=full.editedIds||[];
+    body.writeBackIds=full.writeBackIds||full.editedIds||[];
     body.settings=full.settings;
     body.packageCatalog=full.packageCatalog;
     body.albumPersons=full.albumPersons;
@@ -2894,12 +2983,13 @@ function buildSheetsPlan(allowOldWrite,forceOldWrite,deltaOnly){
     extrasHash===state.meta.syncedExtrasHash&&
     tombstoneHash===state.meta.syncedTombstoneHash&&
     !(state.meta.oldTabWritePending&&allowOldWrite);
-  /* Server authority protection: delta records only, imported
-     echo excluded (it is already the sheet's own value). */
-  var importedIds=state._lastImportedIds||[];
+  /* Server authority protection: ALL delta records, imported-
+     then-edited included (Android v3.1.8 parity). Excluding
+     imported ids let sheet authority revert a dashboard edit.
+     writeBackIds: old-tab write-back touches delta records only. */
   full.editedIds=Object.keys(sentKeyIds).map(function(k){
-    return sentKeyIds[k]; }).filter(function(id){
-      return importedIds.indexOf(id)<0; });
+    return sentKeyIds[k]; });
+  full.writeBackIds=full.editedIds.slice();
   var base=sheetsBatchPayload(full,[],false,false,998,999,allowOldWrite);
   var firstEx=sheetsBatchPayload(full,[],true,false,998,999,allowOldWrite);
   var finalEx=sheetsBatchPayload(full,[],false,true,998,999,allowOldWrite);
