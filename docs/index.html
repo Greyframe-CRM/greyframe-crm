@@ -246,7 +246,7 @@ input[readonly],textarea[readonly]{opacity:.75;background:var(--panel)}
 .dyn-row{display:grid;gap:10px;margin-bottom:10px;align-items:end}
 .dyn-row.pay{grid-template-columns:150px 130px 1fr 120px auto}
 .dyn-row.team{grid-template-columns:1fr 1fr 120px 120px auto}
-#toasts{position:fixed;right:18px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+#toasts{pointer-events:none;position:fixed;right:18px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   z-index:90;display:grid;gap:10px;max-width:min(420px,calc(100vw - 36px))}
 .toast{background:var(--black);color:var(--mist);border:1px solid var(--black);
   padding:14px 18px;box-shadow:var(--shadow);font-size:.92rem;font-weight:600;white-space:pre-line}
@@ -1093,6 +1093,31 @@ function clientQuotationText(b){ var st=state.data.settings;
   if (st.studioLink) lines.push('Website: '+st.studioLink);
   if (st.instagramLink) lines.push('Instagram: '+st.instagramLink);
   return lines.join('\n'); }
+/* Client booking message: exact labels, inclusions names + Total
+   only, team names only if shareTeamWithClient, profit/expenses
+   never. Parity with Android client share. */
+function clientBookingText(b){ var st=state.data.settings;
+  var sel=b.packageItems.filter(function(i){ return i.selected; });
+  var lines=['Vanakkam',st.businessName||'GREYFRAME.in','','*Booking Details*',
+    'Client: '+(b.clientName||'-'),'Event: '+b.eventType,
+    'Function Date: '+fmtDate(b.eventDate)];
+  if (b.venue) lines.push('Venue: '+b.venue);
+  lines.push('Booking Status: '+b.status,'','Coverage:');
+  if (sel.length) sel.forEach(function(i){ lines.push('- '+i.name); });
+  else if (b.packageName) lines.push('- '+b.packageName);
+  if (b.shareTeamWithClient){
+    var team=b.team.filter(function(m){ return m.name.trim(); });
+    if (team.length){ lines.push('','Team:');
+      team.forEach(function(m){ lines.push('- '+m.role+': '+m.name); }); } }
+  lines.push('','*Total Amount: '+fmtMoney(grandTotal(b))+'*',
+    'Advance Amount: '+fmtMoney(paidTotal(b)),
+    'Function Day Payment: '+fmtMoney(b.functionDayAmount),
+    'Balance Amount: '+fmtMoney(bookingBalance(b)));
+  if (b.driveLink) lines.push('','Drive Link: '+b.driveLink);
+  if (st.businessPhone) lines.push('','Phone: '+st.businessPhone);
+  if (st.studioLink) lines.push('Website: '+st.studioLink);
+  if (st.instagramLink) lines.push('Instagram: '+st.instagramLink);
+  return lines.join('\n'); }
 function complimentaryNote(total){ total=clampMoney(total);
   if (total>100000) return 'Complimentary outdoor photo + video with album';
   if (total>80000) return 'Complimentary outdoor photography + album (two albums)';
@@ -1384,21 +1409,17 @@ function healOwnExposingDuplicates(){
    (non-imported) Album entries are never touched. One-time per
    dashboard version: re-running must not shift again (push loop). */
 function forceHealAlbumYears(){
-  try{ if (store.get('gfAlbumYearForceHeal')===DASH_VERSION) return 0; }
+  /* 2027-01-02: the old per-version -1yr shift hid legit Jan 2027
+     entries (every dashboard release shifted imported 2026+ back).
+     Never shift dates here again: band-anchored re-import is truth.
+     One-time gate clear forces that re-import to heal any record
+     the old shift moved. */
+  try{ if (store.get('gfAlbumBandReimport')==='3.2.1') return 0; }
   catch(e){ return 0; }
-  var healed=0, now=Date.now();
-  state.data.albumEditing.forEach(function(a){
-    var imported=!!a.importHash||/imported/i.test(a.notes||'');
-    if (!imported) return;
-    var d=new Date(a.date);
-    if (isNaN(d.getTime())||d.getFullYear()<2026) return;
-    a.date=new Date(d.getFullYear()-1,d.getMonth(),1,12).getTime();
-    a.updatedAt=now; healed++; });
   state.meta.oldTabsVersion=''; state.meta.pullVersion='';
-  if (healed) state.meta.pendingSync=true;
-  try{ store.set('gfAlbumYearForceHeal',DASH_VERSION); }catch(e){}
+  try{ store.set('gfAlbumBandReimport','3.2.1'); }catch(e){}
   persist();
-  return healed; }
+  return 0; }
 function loadAll(){
   var cfg=readJson('gf_dash_config',{}); state.config={url:safeStr(cfg.url).trim(),
     token:safeStr(cfg.token).trim(),importSheetId:safeStr(cfg.importSheetId).trim()};
@@ -1551,7 +1572,7 @@ function syncLabel(){ if (!connected()) return 'Not connected';
   if (state.syncState==='pending') return 'Pending sync';
   if (state.meta.lastSync) return 'Synced ✓ '+fmtDateShort(state.meta.lastSync)+', '+fmtTime(state.meta.lastSync);
   return 'Connected'; }
-var DASH_VERSION='3.2.0', DASH_VERSION_CODE=52, dashUpdate=null;
+var DASH_VERSION='3.2.1', DASH_VERSION_CODE=53, dashUpdate=null;
 /* Album year force-heal + version-gate clear lives in loadAll()
    (forceHealAlbumYears), AFTER meta is restored from localStorage.
    It must never run here at parse time: loadAll() would overwrite
@@ -1846,7 +1867,7 @@ function viewDashboard(){
       '</p><p class="hint">Booking balances</p></div>'+
     '<div class="card stat"><p class="label">Pending — Exposing</p><p class="value">'+fmtMoney(exposingPendingTotal())+
       '</p><p class="hint">'+state.data.exposing.filter(function(x){return exposingPending(x)>0;}).length+' entries</p></div>'+
-    '<div class="card stat"><p class="label">Pending — Album</p><p class="value">'+fmtMoney(albumPendingTotal())+
+    '<div class="card stat" data-act="nav" data-view="album" role="button" style="cursor:pointer"><p class="label">Pending — Album ›</p><p class="value">'+fmtMoney(albumPendingTotal())+
       '</p><p class="hint">'+state.data.albumEditing.filter(function(a){return albumPending(a)>0;}).length+' entries</p></div>'+
     '</div>'+
     '<div class="grid cols2" style="margin-top:16px">'+
@@ -1863,7 +1884,8 @@ function viewDashboard(){
       '<button class="btn sm ghost" data-act="nav" data-view="calendar">Calendar</button></h3>'+upcomingHtml+'</div>'+
     '<div class="grid" style="align-content:start">'+
       '<div class="card"><h3>Team Schedule <span class="muted small">(next 14 days)</span></h3>'+teamHtml+'</div>'+
-      '<div class="card"><h3>Album Deliveries</h3>'+albumHtml+'</div>'+
+      '<div class="card"><h3>Album Deliveries<span class="spacer"></span>'+
+      '<button class="btn sm ghost" data-act="nav" data-view="album">Album Work ›</button></h3>'+albumHtml+'</div>'+
     '</div></div></div>';
 }
 
@@ -2422,7 +2444,8 @@ function renderConnect(){
     '</div></div>';
 }
 function viewMore(){ /* mobile More sheet */
-  var items=[['exposing','Exposing','camera'],['payments','Payments','wallet'],
+  var items=[['exposing','Exposing','camera'],['album','Album Work','album'],
+    ['payments','Payments','wallet'],
     ['reports','Reports','chart'],['gallery','Gallery','album'],
     ['reserve','Reserve Date','reserve'],['settings','Control Panel','applogo']];
   openModal('<div class="modal-head"><h2>More</h2>'+
@@ -2532,7 +2555,8 @@ function bookingDetail(id){ var b=findById(state.data.bookings,id); if (!b) retu
     (b.notes?'<div class="divider"></div><h3 style="margin-bottom:6px">Notes</h3>'+
       '<p class="muted" style="white-space:pre-line">'+esc(b.notes)+'</p>':'')+
     '<div class="modal-foot"><button class="btn danger" data-act="del-booking" data-id="'+esc(b.id)+'">Delete</button>'+
-    '<span style="flex:1"></span><button class="btn" data-act="client-quotation" data-id="'+esc(b.id)+'">Client Quotation</button>'+
+    '<span style="flex:1"></span><button class="btn" data-act="client-message" data-id="'+esc(b.id)+'">Client Message</button>'+
+    '<button class="btn" data-act="client-quotation" data-id="'+esc(b.id)+'">Client Quotation</button>'+
     '<button class="btn" data-act="close-modal">Close</button>'+
     '<button class="btn primary" data-act="edit-booking" data-id="'+esc(b.id)+'">'+icon('edit')+'Edit</button></div>', true);
 }
@@ -3659,7 +3683,10 @@ function isSeparatorOrHeader(cells){
   if (/^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s+\d{4}$/.test(first)) return true;
   /* Year-only band ("2026" black band between DEC and JAN): separator,
      and the year anchor for albumBandDates below. */
-  if (/^20\d\d$/.test(first)&&cells.slice(1).every(function(c){ return !c.trim(); })) return true;
+  if (/^20\d\d$/.test(first)&&cells.slice(1).every(function(c){
+      var t=c.trim(); return !t||(!/[0-9]/.test(t)&&t.length<=20); })) return true;
+  if (/^\d{4}\s+[A-Za-z]+$/.test(first)&&
+      cells.slice(1).every(function(c){ return !c.trim(); })) return true;
   var hasMonth=cells.some(function(c){ return MONTH_WORDS.indexOf(c.trim().toLowerCase())>=0; });
   var hasDate=cells.some(function(c){ return sheetParseDate(c)!==null; });
   if (hasMonth&&!hasDate) return true;
@@ -3733,6 +3760,9 @@ function albumRowLayout(lay,cells){
     return {date:i,person:0,fn:1,group:2,solo:3,total:4,paid:5,width:i+1};
   return lay; }
 function bandDate(cellText,lastDate){
+  var ym=String(cellText||'').trim().match(/^(\d{4})\s+([A-Za-z]+)$/);
+  if (ym&&MONTHS[ym[2].toLowerCase()])
+    return makeLocalDate(+ym[1],MONTHS[ym[2].toLowerCase()],1);
   var m=String(cellText||'').trim().match(/^([A-Za-z]+)(?:\s+(\d{4}))?$/);
   if(!m||!MONTHS[m[1].toLowerCase()])return null;
   var mon=MONTHS[m[1].toLowerCase()],year;
@@ -3761,8 +3791,15 @@ function albumBandDates(rows){
     var nonBlank=cells.map(function(c){return c.trim();}).filter(Boolean);
     var first=nonBlank.length===1?nonBlank[0]:(cells[0]||'').trim();
     var restBlank=nonBlank.length<=1;
-    if (/^20\d\d$/.test(first)&&restBlank){
+    if (/^20\d\d$/.test(first)&&(restBlank||
+        nonBlank.slice(1).every(function(c){
+          return !/[0-9]/.test(c)&&c.length<=20; }))){
       pendingAnchor=+first; hasAnchor=true; return; }
+    var ym=first.match(/^(\d{4})\s+([A-Za-z]+)$/);
+    if (ym&&MONTHS[ym[2].toLowerCase()]&&restBlank){
+      events.push({idx:idx,month:MONTHS[ym[2].toLowerCase()],
+        year:+ym[1],anchorBefore:pendingAnchor});
+      hasAnchor=true; pendingAnchor=null; return; }
     var m=first.match(/^([A-Za-z]+)(?:\s+(\d{4}))?$/);
     if (!m||!MONTHS[m[1].toLowerCase()]) return;
     if (!restBlank&&!isSeparatorOrHeader(cells)) return;
@@ -3826,7 +3863,7 @@ function importTabs(tabs){
        else classify locally by headers/content. */
     var kind=['album','own','exposing'].indexOf(tab.kind)>=0?tab.kind:
       classifyImportTab(name,rows);
-    var addedHere=0,lastDate=null,lastExplicit=false,albLay=albumLayout(rows),albumSheetOrder=[],bandDates=albumBandDates(rows),albumBandCtx=null;
+    var addedHere=0,lastDate=null,lastExplicit=false,albLay=albumLayout(rows),albumSheetOrder=[],bandDates=albumBandDates(rows),albumBandCtx=null,seenAlbumHashes={},seenAlbumNatural={};
     function cell(cells,i){ return (cells[i]||'').trim(); }
     rows.forEach(function(cells,rowIdx){ try{
       if (cells.every(function(c){ return !c.trim(); })) return;
@@ -3870,15 +3907,47 @@ function importTabs(tabs){
         var sheetDate=albumBandCtx!==null?albumBandCtx:
           (explicit?explicit.start:lastDate);
         var sheetExplicit=albumBandCtx===null&&!!explicit;
-        if (total<=0&&group===0&&solo===0&&!reviewA){ result.skipped++; return; }
+        /* Blank group/solo/total yet (new month entries typed first,
+           counts later) still import under their month band, but a
+           title row ("Album Work 2023-2026", no function) never does. */
+        if (total<=0&&group===0&&solo===0&&!fn&&!reviewA){
+          result.skipped++; return; }
         var h=simpleHash(['album',person,fn,group,solo,hashNum(total)]);
+        /* Dedupe scoped to same month/year: same person+function+
+           group+solo in a later month (Jan 2027 repeat client) is a
+           NEW entry, never a match that moves/hides the old one.
+           GFID match stays unrestricted (permanent identity). A
+           record in a wrong month (old -1yr shift) still heals via
+           the hash match when no same-month record exists... only
+           if its month differs by exactly the shift and no other
+           candidate: handled by band re-import dateFix below. */
+        function sameMonthA(a){ if (!sheetDate) return true;
+          var x=new Date(a.date),y=new Date(sheetDate);
+          return x.getFullYear()===y.getFullYear()&&
+            x.getMonth()===y.getMonth(); }
+        var hashSeen=!!seenAlbumHashes[h]; seenAlbumHashes[h]=1;
+        var natKey=person.toLowerCase()+'|'+fn.toLowerCase()+'|'+group+'|'+solo;
+        var natSeen=!!seenAlbumNatural[natKey]; seenAlbumNatural[natKey]=1;
         var exA=(gfid&&state.data.albumEditing.filter(function(a){
             return a.id===gfid; })[0])||
-          state.data.albumEditing.filter(function(a){ return a.importHash===h; })[0]||
           state.data.albumEditing.filter(function(a){
-            return a.person.toLowerCase()===person.toLowerCase()&&
+            return a.importHash===h&&sameMonthA(a); })[0]||
+          /* Wrong-month hash heal (old -1yr shift): only when this
+             hash appears once in the sheet import; a repeat client
+             in two months has the hash twice, second row is new. */
+          (!hashSeen?state.data.albumEditing.filter(function(a){
+            return a.importHash===h&&!sameMonthA(a); })[0]:null)||
+          state.data.albumEditing.filter(function(a){
+            return sameMonthA(a)&&
+              a.person.toLowerCase()===person.toLowerCase()&&
               a.functionName.toLowerCase()===fn.toLowerCase()&&
-              a.groupSheets===group&&a.soloSheets===solo; })[0];
+              a.groupSheets===group&&a.soloSheets===solo; })[0]||
+          /* Natural-key wrong-month heal, once-only like hash. */
+          (!natSeen?state.data.albumEditing.filter(function(a){
+            return !sameMonthA(a)&&
+              a.person.toLowerCase()===person.toLowerCase()&&
+              a.functionName.toLowerCase()===fn.toLowerCase()&&
+              a.groupSheets===group&&a.soloSheets===solo; })[0]:null);
         if (exA){
           /* Hash excludes Paid, so a Paid flip / amount correction
              lands here: sheet values win, always. */
@@ -4214,6 +4283,35 @@ document.addEventListener('click',function(e){
       (qwa?'<a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/'+esc(qwa)+
         '?text='+encodeURIComponent(qtext)+'">WhatsApp Send</a>':'')+
       '<button class="btn" data-act="close-modal">Close</button></div>',true); }
+  else if (act==='client-message'){ var mb=findById(state.data.bookings,id);
+    if (!mb) return;
+    var mtext=clientBookingText(mb);
+    var mdigits=mb.phone.replace(/\D/g,'');
+    var mwa=mdigits.length===10?'91'+mdigits:mdigits;
+    openModal(modalHead('Client Message — Booking Details')+
+      '<pre id="clientMsgText" style="white-space:pre-wrap;font-family:inherit;background:var(--panel);'+
+      'border-radius:14px;padding:16px">'+esc(mtext)+'</pre>'+
+      '<div class="modal-foot" style="flex-wrap:wrap">'+
+      '<button class="btn" data-act="copy-message" data-id="'+esc(mb.id)+'">Copy</button>'+
+      (mdigits?'<a class="btn" href="sms:'+esc(mdigits)+'?&body='+
+        encodeURIComponent(mtext)+'">SMS</a>':'')+
+      '<button class="btn" data-act="print-message" data-id="'+esc(mb.id)+'">Print / PDF</button>'+
+      (mwa?'<a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/'+esc(mwa)+
+        '?text='+encodeURIComponent(mtext)+'">WhatsApp Send</a>':'')+
+      '<button class="btn" data-act="close-modal">Close</button></div>',true); }
+  else if (act==='copy-message'){ var cb2=findById(state.data.bookings,id);
+    if (cb2&&navigator.clipboard) navigator.clipboard.writeText(clientBookingText(cb2))
+      .then(function(){ toast('Client message copy aachu ✓','ok'); }); }
+  else if (act==='print-message'){ var pb=findById(state.data.bookings,id);
+    if (!pb) return;
+    var w=window.open('','_blank');
+    if (w){ w.document.write('<html><head><title>Booking Details</title>'+
+      '<meta name="viewport" content="width=device-width,initial-scale=1">'+
+      '<style>body{font-family:Montserrat,system-ui,sans-serif;padding:32px;color:#111}'+
+      'pre{white-space:pre-wrap;font:inherit;line-height:1.6}</style></head><body><pre>'+
+      esc(clientBookingText(pb)).replace(/\*/g,'')+'</pre></body></html>');
+      w.document.close(); w.focus(); setTimeout(function(){ w.print(); },300); }
+    else toast('Print window open aagala — Copy use pannunga.','err'); }
   else if (act==='copy-quotation'){ var cb=findById(state.data.bookings,id);
     if (cb&&navigator.clipboard) navigator.clipboard.writeText(clientQuotationText(cb))
       .then(function(){ toast('Quotation copy aachu ✓','ok'); }); }
